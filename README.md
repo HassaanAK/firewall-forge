@@ -1,0 +1,90 @@
+# 🔥 Firewall Forge — Policy Builder & Packet Simulator
+
+Vendor-neutral firewall rule designer that detects policy mistakes and simulates packet decisions.
+Class 1 · Group 14 · Infrastructure and Software-Defined Security.
+
+> **Status:** starter template. The security engine, API, auth, audit trail and a basic UI work end-to-end;
+> see [Roadmap](#roadmap) for what's left.
+
+## Quick start
+
+Requires **Node.js 20+** and Git. Works on Windows, macOS and Linux from VS Code.
+
+```bash
+git clone https://github.com/<your-org>/firewall-forge.git
+cd firewall-forge
+npm install
+cp .env.example .env        # Windows PowerShell: copy .env.example .env
+npm run seed                # creates admin / operator / viewer and prints their passwords
+npm run dev                 # API on :4000, UI on http://localhost:5173
+```
+
+Run tests: `npm test` · Type-check: `npm run typecheck` · Single-port build: `npm run build && npm start -w server` → http://127.0.0.1:4000
+
+## Functional requirements → code
+
+| FR | Feature | Engine | API |
+|---|---|---|---|
+| FR-1 | Rule editor (validation + normalization) | `server/src/engine/validate.ts` | `POST /api/policies`, `POST /api/policies/:id/versions` |
+| FR-2 | Shadow / conflict detection | `server/src/engine/shadow.ts` | `POST /api/policies/:id/analyze` |
+| FR-3 | Least-privilege hints | `server/src/engine/hints.ts` | `POST /api/policies/:id/analyze` |
+| FR-4 | Packet simulator (first match + trace) | `server/src/engine/simulate.ts` | `POST /api/policies/:id/simulate` |
+| FR-5 | Version comparison | `server/src/engine/diff.ts` | `GET /api/policies/:id/diff?from=&to=` |
+| FR-6 | Policy export (JSON, iptables-style, SHA-256) | `server/src/engine/export.ts` | `GET /api/policies/:id/export?format=` |
+
+## Repository layout
+
+```
+firewall-forge/
+├── client/                 # (1) React UI — validated input, explainable output
+├── server/
+│   ├── src/api/            # (2) routes, auth, authorization, CSRF, safe errors
+│   ├── src/engine/         # (3) security engine — pure, independently testable functions
+│   ├── src/repo/           # (4) SQLite repository + append-only audit log
+│   └── tests/              # engine (T1–T5) and API (T-final) tests
+├── fixtures/               # (5) safe sample inputs, incl. seeded-mistake policy
+├── docs/                   # architecture, threat model, test plan, API, guides
+└── .github/                # CI workflow, PR and issue templates
+```
+
+## Roles
+
+| Role | Can |
+|---|---|
+| viewer | read policies, versions, history, diffs |
+| operator | + create/edit policies, analyze, simulate, export |
+| admin | + audit log, users, analysis thresholds |
+
+All checks are enforced on the server (`server/src/api/middleware.ts`); the UI only hides buttons.
+
+## Policy format
+
+```json
+{
+  "name": "Office edge",
+  "defaultAction": "deny",
+  "rules": [
+    { "id": "r1", "name": "Admin SSH", "action": "allow", "protocol": "tcp",
+      "src": "10.10.0.0/24", "dst": "10.20.0.10", "dstPorts": { "from": 22, "to": 22 }, "enabled": true }
+  ]
+}
+```
+
+`src`/`dst` accept `any`, a single IPv4 address, or CIDR (host bits must be zero). `dstPorts` is `null` for any port and is only allowed for `tcp`/`udp`.
+
+## Documentation
+
+- [Architecture & data flow](docs/architecture.md)
+- [Threat model](docs/threat-model.md)
+- [Test plan](docs/test-plan.md)
+- [API reference](docs/api.md)
+- [Contributing / team workflow](CONTRIBUTING.md)
+
+## Roadmap
+
+- [ ] Table-based rule editor (replace JSON textarea) — Member C
+- [ ] Union-based shadow detection (rule covered by several earlier rules together) — Member B
+- [ ] Measurement script: coverage, false positives/negatives, decision latency — Members B/D
+- [ ] User management UI for admins — Member A
+- [ ] Sanitized PDF/HTML report export — Member C
+- [ ] User guide, admin guide, limitations & ethics statement — everyone

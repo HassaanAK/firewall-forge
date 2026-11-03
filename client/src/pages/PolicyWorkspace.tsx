@@ -1,0 +1,363 @@
+/**
+ * Main operator workflow: edit → analyze → simulate → compare → export.
+ * TODO(team): replace the JSON textarea with a proper table-based rule editor.
+ */
+import { useCallback, useEffect, useState } from "react";
+import { api, ApiError, download, type Finding, type User } from "../api";
+
+interface PolicySummary {
+  id: string;
+  name: string;
+  latestVersion: number;
+  updatedAt: string;
+}
+interface VersionInfo {
+  version: number;
+  comment: string | null;
+  createdAt: string;
+  createdBy: string;
+}
+
+const NEW_POLICY_TEMPLATE = {
+  name: "New policy",
+  defaultAction: "deny",
+  rules: [
+    { id: "r1", name: "Allow HTTPS to web", action: "allow", protocol: "tcp", src: "any", dst: "10.0.0.10", dstPorts: { from: 443, to: 443 }, enabled: true },
+  ],
+};
+
+function ErrorBox({ error }: { error: unknown }) {
+  if (!error) return null;
+  const e = error as ApiError;
+  return (
+    <div className="error" role="alert">
+      <strong>{e.code ?? "Error"}:</strong> {e.message}
+      {e.details && (
+        <ul>
+          {e.details.map((d, i) => (
+            <li key={i}>
+              <code>{d.path || "(root)"}</code> — {d.message}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function PolicyWorkspace({ user }: { user: User }) {
+  const canEdit = user.role !== "viewer";
+  const [policies, setPolicies] = useState<PolicySummary[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [versions, setVersions] = useState<VersionInfo[]>([]);
+  const [version, setVersion] = useState<number | null>(null);
+  const [text, setText] = useState("");
+  const [comment, setComment] = useState("");
+  const [error, setError] = useState<unknown>(null);
+  const [notice, setNotice] = useState("");
+
+  const [analysis, setAnalysis] = useState<{ findings: Finding[]; summary: Record<string, number>; engineVersion: string } | null>(null);
+  const [packet, setPacket] = useState({ protocol: "tcp", src: "10.10.0.5", dst: "10.20.0.10", dstPort: "22" });
+  const [sim, setSim] = useState<any>(null);
+  const [cmp, setCmp] = useState<{ from: number; to: number; diff: any } | null>(null);
+  const [history, setHistory] = useState<any[]>([]);
+
+  const refreshList = useCallback(async () => {
+    const r = await api<{ policies: PolicySummary[] }>("GET", "/policies");
+    setPolicies(r.policies);
+    return r.policies;
+  }, []);
+
+  const load = useCallback(async (id: string, v?: number) => {
+    setError(null);
+    setAnalysis(null);
+    setSim(null);
+    setCmp(null);
+    const [p, vs, h] = await Promise.all([
+      api("GET", `/policies/${id}${v ? `?version=${v}` : ""}`),
+      api<{ versions: VersionInfo[] }>("GET", `/policies/${id}/versions`),
+      api<{ results: any[] }>("GET", `/policies/${id}/results`),
+    ]);
+    setSelected(id);
+    setVersion(p.version);
+    setVersions(vs.versions);
+    setHistory(h.results);
+    setText(JSON.stringify(p.policy, null, 2));
+  }, []);
+
+  useEffect(() => {
+    refreshList()
+      .then((list) => list[0] && load(list[0].id))
+      .catch(setError);
+  }, [refreshList, load]);
+
+  const run = async (fn: () => Promise<void>) => {
+    setError(null);
+    setNotice("");
+    try {
+      await fn();
+    } catch (e) {
+      setError(e);
+    }
+  };
+
+  const parseEditor = () => {
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new ApiError(400, "INVALID_JSON", "The editor does not contain valid JSON");
+    }
+  };
+
+  const save = () =>
+    run(async () => {
+      const body = { policy: parseEditor(), comment: comment || undefined };
+      if (!selected) {
+        const r = await api("POST", "/policies", body);
+        await refreshList();
+        await load(r.policyId);
+        setNotice("Policy created (version 1).");
+      } else {
+        const r = await api("POST", `/policies/${selected}/versions`, body);
+        await refreshList();
+        await load(selected);
+        setNotice(r.unchanged ? `No changes — still version ${r.version}.` : `Saved as version ${r.version}.`);
+      }
+      setComment("");
+    });
+
+  const analyze = () =>
+    run(async () => {
+      setAnalysis(await api("POST", `/policies/${selected}/analyze?version=${version}`, {}));
+      setHistory((await api("GET", `/policies/${selected}/results`)).results);
+    });
+
+  const simulate = () =>
+    run(async () => {
+      const p: Record<string, unknown> = { protocol: packet.protocol, src: packet.src.trim(), dst: packet.dst.trim() };
+      if (packet.protocol !== "icmp") p.dstPort = Number(packet.dstPort);
+      setSim(await api("POST", `/policies/${selected}/simulate?version=${version}`, { packet: p }));
+      setHistory((await api("GET", `/policies/${selected}/results`)).results);
+    });
+
+  const compare = (from: number, to: number) =>
+    run(async () => {
+      setCmp(await api("GET", `/policies/${selected}/diff?from=${from}&to=${to}`));
+    });
+
+  const exportAs = (format: "json" | "iptables") =>
+    run(async () => {
+      const hash = await download(`/policies/${selected}/export?format=${format}&version=${version}`);
+      setNotice(`Exported. SHA-256: ${hash}`);
+    });
+
+  return (
+    <div className="workspace">
+      <aside className="card">
+        <h2>Policies</h2>
+        <ul className="list">
+          {policies.map((p) => (
+            <li key={p.id}>
+              <button className={p.id === selected ? "link active" : "link"} onClick={() => run(() => load(p.id))}>
+                {p.name} <span className="muted">v{p.latestVersion}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {canEdit && (
+          <button
+            onClick={() => {
+              setSelected(null);
+              setVersions([]);
+              setVersion(null);
+              setAnalysis(null);
+              setSim(null);
+              setHistory([]);
+              setText(JSON.stringify(NEW_POLICY_TEMPLATE, null, 2));
+            }}
+          >
+            + New policy
+          </button>
+        )}
+      </aside>
+
+      <section className="stack">
+        <ErrorBox error={error} />
+        {notice && <div className="notice">{notice}</div>}
+
+        {/* FR-1 Rule editor */}
+        <div className="card">
+          <div className="row">
+            <h2>1 · Rule editor</h2>
+            {versions.length > 0 && (
+              <select value={version ?? ""} onChange={(e) => run(() => load(selected!, Number(e.target.value)))}>
+                {versions.map((v) => (
+                  <option key={v.version} value={v.version}>
+                    v{v.version} · {v.createdBy} · {v.createdAt}
+                    {v.comment ? ` · ${v.comment}` : ""}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+          <textarea className="code" value={text} onChange={(e) => setText(e.target.value)} readOnly={!canEdit} rows={18} spellCheck={false} />
+          {canEdit && (
+            <div className="row">
+              <input placeholder="Change comment (optional)" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={200} />
+              <button className="primary" onClick={save}>
+                {selected ? "Save new version" : "Create policy"}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {selected && (
+          <>
+            {/* FR-2 + FR-3 */}
+            <div className="card">
+              <div className="row">
+                <h2>2 · Shadow / conflict detection & least-privilege hints</h2>
+                {canEdit && <button onClick={analyze}>Analyze v{version}</button>}
+              </div>
+              {analysis && (
+                <>
+                  <p className="muted">
+                    {(["critical", "high", "medium", "low"] as const).map((s) => `${analysis.summary[s]} ${s}`).join(" · ")} — engine {analysis.engineVersion}
+                  </p>
+                  {analysis.findings.length === 0 ? (
+                    <p>✅ No findings.</p>
+                  ) : (
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Severity</th>
+                          <th>Code</th>
+                          <th>Rule</th>
+                          <th>Evidence</th>
+                          <th>Recommended action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {analysis.findings.map((f, i) => (
+                          <tr key={i}>
+                            <td>
+                              <span className={`sev ${f.severity}`}>{f.severity}</span>
+                            </td>
+                            <td>
+                              <code>{f.code}</code>
+                            </td>
+                            <td>
+                              {f.ruleId}
+                              {f.relatedRuleId && <span className="muted"> ↔ {f.relatedRuleId}</span>}
+                            </td>
+                            <td>{f.message}</td>
+                            <td>{f.recommendation}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* FR-4 */}
+            <div className="card">
+              <h2>3 · Packet simulator</h2>
+              {canEdit ? (
+                <div className="row wrap">
+                  <select value={packet.protocol} onChange={(e) => setPacket({ ...packet, protocol: e.target.value })}>
+                    <option>tcp</option>
+                    <option>udp</option>
+                    <option>icmp</option>
+                  </select>
+                  <input aria-label="Source IP" value={packet.src} onChange={(e) => setPacket({ ...packet, src: e.target.value })} placeholder="src IP" />
+                  <input aria-label="Destination IP" value={packet.dst} onChange={(e) => setPacket({ ...packet, dst: e.target.value })} placeholder="dst IP" />
+                  {packet.protocol !== "icmp" && (
+                    <input aria-label="Destination port" value={packet.dstPort} onChange={(e) => setPacket({ ...packet, dstPort: e.target.value })} placeholder="port" size={6} />
+                  )}
+                  <button onClick={simulate}>Simulate</button>
+                </div>
+              ) : (
+                <p className="muted">Operators can run simulations.</p>
+              )}
+              {sim && (
+                <>
+                  <p className={`decision ${sim.decision}`}>{sim.decision.toUpperCase()}</p>
+                  <p>{sim.explanation}</p>
+                  <ol className="trace">
+                    {sim.trace.map((t: any) => (
+                      <li key={t.ruleId} className={t.matched ? "hit" : ""}>
+                        <code>{t.ruleId}</code> — {t.reason}
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              )}
+            </div>
+
+            {/* FR-5 */}
+            <div className="card">
+              <h2>4 · Version comparison</h2>
+              {versions.length < 2 ? (
+                <p className="muted">Save a second version to compare.</p>
+              ) : (
+                <div className="row">
+                  <button onClick={() => compare(versions[1].version, versions[0].version)}>
+                    Compare v{versions[1].version} → v{versions[0].version}
+                  </button>
+                </div>
+              )}
+              {cmp && <pre className="code">{JSON.stringify(cmp.diff, null, 2)}</pre>}
+            </div>
+
+            {/* FR-6 */}
+            {canEdit && (
+              <div className="card">
+                <h2>5 · Policy export</h2>
+                <div className="row">
+                  <button onClick={() => exportAs("json")}>Export JSON</button>
+                  <button onClick={() => exportAs("iptables")}>Export iptables-style</button>
+                </div>
+              </div>
+            )}
+
+            <div className="card">
+              <h2>History</h2>
+              {history.length === 0 ? (
+                <p className="muted">No analyses or simulations yet.</p>
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>When</th>
+                      <th>Who</th>
+                      <th>Kind</th>
+                      <th>Version</th>
+                      <th>Result</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {history.map((h) => (
+                      <tr key={h.id}>
+                        <td>{h.createdAt}</td>
+                        <td>{h.createdBy}</td>
+                        <td>{h.kind}</td>
+                        <td>v{h.version}</td>
+                        <td>
+                          {h.kind === "simulation"
+                            ? `${h.input.protocol} ${h.input.src} → ${h.input.dst}${h.input.dstPort ? ":" + h.input.dstPort : ""} = ${h.output.decision}`
+                            : `${h.output.findings.length} findings`}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
