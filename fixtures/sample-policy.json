@@ -1,0 +1,46 @@
+{
+  "name": "Office edge (sample)",
+  "defaultAction": "deny",
+  "rules": [
+    {
+      "id": "r1",
+      "name": "Admin SSH",
+      "action": "allow",
+      "protocol": "tcp",
+      "src": "10.10.0.0/24",
+      "dst": "10.20.0.10",
+      "dstPorts": { "from": 22, "to": 22 },
+      "enabled": true
+    },
+    {
+      "id": "r2",
+      "name": "Web to app servers",
+      "action": "allow",
+      "protocol": "tcp",
+      "src": "any",
+      "dst": "10.20.0.0/28",
+      "dstPorts": { "from": 443, "to": 443 },
+      "enabled": true
+    },
+    {
+      "id": "r3",
+      "name": "Internal DNS",
+      "action": "allow",
+      "protocol": "udp",
+      "src": "10.0.0.0/16",
+      "dst": "10.20.0.53",
+      "dstPorts": { "from": 53, "to": 53 },
+      "enabled": true
+    },
+    {
+      "id": "r4",
+      "name": "Block guest Wi-Fi to servers",
+      "action": "deny",
+      "protocol": "any",
+      "src": "192.168.50.0/24",
+      "dst": "10.20.0.0/24",
+      "dstPorts": null,
+      "enabled": true
+    }
+  ]
+}

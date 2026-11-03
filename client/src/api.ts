@@ -1,0 +1,70 @@
+/**
+ * Thin API client. The session lives in an httpOnly cookie the browser sends automatically;
+ * the CSRF token is kept in memory and echoed on every state-changing request.
+ */
+
+export type Role = "admin" | "operator" | "viewer";
+export interface User {
+  id: string;
+  username: string;
+  role: Role;
+}
+
+export interface Finding {
+  code: string;
+  severity: "info" | "low" | "medium" | "high" | "critical";
+  ruleId: string;
+  relatedRuleId?: string;
+  message: string;
+  recommendation: string;
+}
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+    public details?: { path: string; message: string }[],
+  ) {
+    super(message);
+  }
+}
+
+let csrfToken = "";
+export const setCsrf = (t: string) => {
+  csrfToken = t;
+};
+
+export async function api<T = any>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (method !== "GET") headers["x-csrf-token"] = csrfToken;
+
+  const res = await fetch(`/api${path}`, {
+    method,
+    headers,
+    credentials: "same-origin",
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (res.status === 204) return undefined as T;
+
+  const isJson = res.headers.get("content-type")?.includes("application/json");
+  const data = isJson ? await res.json() : await res.text();
+  if (!res.ok) {
+    const e = (data as any)?.error ?? {};
+    throw new ApiError(res.status, e.code ?? "UNKNOWN", e.message ?? "Request failed", e.details);
+  }
+  return data as T;
+}
+
+/** Downloads an export via the browser without exposing anything in the URL beyond ids. */
+export async function download(path: string) {
+  const res = await fetch(`/api${path}`, { credentials: "same-origin" });
+  if (!res.ok) throw new ApiError(res.status, "EXPORT_FAILED", "Export failed");
+  const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "export.txt";
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  a.click();
+  URL.revokeObjectURL(url);
+  return res.headers.get("x-content-sha256");
+}

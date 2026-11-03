@@ -1,0 +1,56 @@
+{
+  "name": "Flawed policy (seeded mistakes)",
+  "defaultAction": "allow",
+  "rules": [
+    {
+      "id": "f1",
+      "name": "Allow whole 10/8 on web",
+      "action": "allow",
+      "protocol": "tcp",
+      "src": "10.0.0.0/8",
+      "dst": "any",
+      "dstPorts": { "from": 80, "to": 443 },
+      "enabled": true
+    },
+    {
+      "id": "f2",
+      "name": "Block one bad host (SHADOWED by f1)",
+      "action": "deny",
+      "protocol": "tcp",
+      "src": "10.1.2.3",
+      "dst": "any",
+      "dstPorts": { "from": 443, "to": 443 },
+      "enabled": true
+    },
+    {
+      "id": "f3",
+      "name": "Duplicate web allow (REDUNDANT)",
+      "action": "allow",
+      "protocol": "tcp",
+      "src": "10.5.0.0/16",
+      "dst": "any",
+      "dstPorts": { "from": 80, "to": 80 },
+      "enabled": true
+    },
+    {
+      "id": "f4",
+      "name": "RDP from anywhere",
+      "action": "allow",
+      "protocol": "tcp",
+      "src": "any",
+      "dst": "172.16.0.5",
+      "dstPorts": { "from": 3389, "to": 3389 },
+      "enabled": true
+    },
+    {
+      "id": "f5",
+      "name": "Allow everything",
+      "action": "allow",
+      "protocol": "any",
+      "src": "any",
+      "dst": "any",
+      "dstPorts": null,
+      "enabled": true
+    }
+  ]
+}
