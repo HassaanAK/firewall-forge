@@ -4,7 +4,7 @@ import helmet from "helmet";
 import fs from "node:fs";
 import path from "node:path";
 import { config, ROOT_DIR } from "./config.js";
-import { AppError, errorHandler } from "./api/errors.js";
+import { AppError, createErrorHandler } from "./api/errors.js";
 import { requireAuth, requireRole } from "./api/middleware.js";
 import { adminRoutes } from "./api/routes/admin.js";
 import { authRoutes } from "./api/routes/auth.js";
@@ -44,6 +44,6 @@ export function createApp(db: DB) {
     app.get("*", (_req, res) => res.sendFile(path.join(clientDist, "index.html")));
   }
 
-  app.use(errorHandler);
+  app.use(createErrorHandler(db));
   return app;
 }

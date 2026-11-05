@@ -12,7 +12,7 @@ Acceptance gate: ≥ 80 % of automated tests passing, zero open critical authz /
 | T3 | Unreachable rules | `fixtures/flawed-policy.json` | `SHADOWED` f2 (by f1), `REDUNDANT` f3 (by f1); sample policy → none | `engine.test.ts` |
 | T4 | IPv4 edge cases | 0.0.0.0, 255.255.255.255, 256.x, leading zeros, /0, /32, /33, host bits set, range boundary | accepted/rejected as listed; boundary address matches, next doesn't | `engine.test.ts` |
 | T5 | Regression suite | both fixtures + diff + export | sample has 0 critical; every seeded mistake found; diff exact; export hash stable | `engine.test.ts` |
-| T-final | Malformed/oversized, unauthorized, repeated submission, safe failure, restart | API calls | 400/413/401/403 with stable codes, no stack traces; duplicate version not created; data survives reopen | `server/tests/api.test.ts` |
+| T-final | Malformed/oversized, unauthorized, repeated submission, safe failure, restart | API calls | 400/413/401/403/429 with stable codes, no stack traces; duplicate version or policy not created; rejected requests audited without their values; data survives reopen | `server/tests/api.test.ts` |
 
 ## Results log (fill in for the report)
 
