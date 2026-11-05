@@ -12,11 +12,12 @@ Method: STRIDE per trust boundary. Status: ✅ implemented in template · 🟡 p
 | 5 | SQL injection (T) | Repository | Prepared statements only; ids are server-generated UUIDs and validated | `repo/*.ts` | ✅ |
 | 6 | Malformed / oversized input, DoS (D) | Body parsing, engine | JSON-only, 256 KB cap, strict zod schemas, max 500 rules | api tests "oversized", "malformed" | ✅ |
 | 7 | Export / log injection (T) | Export, audit | Names reject control chars; rule ids restricted to `[A-Za-z0-9_-]`; filename sanitized | engine test T5.5 | ✅ |
-| 8 | Audit tampering / repudiation (R) | `audit_events` | SQLite triggers block UPDATE/DELETE; actor, time, IP, outcome recorded | api test "append-only" | ✅ |
+| 8 | Audit tampering / repudiation (R) | `audit_events` | SQLite triggers block UPDATE/DELETE; actor, time, IP, outcome recorded; rejected and failed requests are logged with field paths only, never submitted values | api tests "append-only", "rejected input is audited" | ✅ |
 | 9 | Secret / PII leakage via logs or errors (I) | Error handler, audit | No stack traces to clients (ref id only); audit redacts password/token keys | api tests "no stack trace", "never stores passwords" | ✅ |
 | 10 | Wrong security decision trusted blindly (T) | Engine | Every finding/decision includes rule ids, reasons, trace and engine version; regression suite | engine tests T1–T5 | ✅ |
 | 11 | DB file copied from laptop (I) | Disk | Only hashes stored for passwords/tokens; `.db` gitignored | `.gitignore` | 🟡 (no at-rest encryption) |
 | 12 | Dependency vulnerabilities (T/E) | npm packages | `npm audit` in CI | `.github/workflows/ci.yml` | 🟡 |
+| 13 | Abuse of sensitive actions (D) | Save, analyze, simulate, export, settings | Per-user limit of 60 a minute, with one audit row per window; repeated submission returns the existing record | api tests "rate limiting", "repeated policy creation" | ✅ |
 
 ## Out of scope
 
@@ -26,3 +27,4 @@ Production hosting, real network devices, external targets, and multi-tenant iso
 
 - Pairwise shadow detection misses rules covered by a *union* of earlier rules (documented limitation).
 - Rate limiting is in-memory, so it resets on restart.
+- Unauthenticated requests and login denials each write an audit row, so someone with network access could grow the audit table. The server listens locally, which limits this.

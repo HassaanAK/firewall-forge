@@ -52,7 +52,7 @@ export function parseCidr(text: string): IpRange {
   const addr = parseIPv4(addrText);
   let prefix = 32;
   if (prefixText !== undefined) {
-    if (!/^\d{1,2}$/.test(prefixText)) throw new IpParseError(`"${text}" has an invalid prefix`);
+    if (!/^(0|[1-9]\d?)$/.test(prefixText)) throw new IpParseError(`"${text}" has an invalid prefix`);
     prefix = Number(prefixText);
     if (prefix > 32) throw new IpParseError(`"${text}" prefix must be 0-32`);
   }

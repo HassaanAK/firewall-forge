@@ -137,6 +137,10 @@ describe("T4 IPv4 edge cases", () => {
     expect(() => parseCidr("10.0.0.0/33")).toThrow();
   });
 
+  it("T4.5b rejects a prefix with a leading zero", () => {
+    expect(() => parseCidr("10.0.0.0/08")).toThrow(/invalid prefix/);
+  });
+
   it("T4.6 last address of a range matches, next one does not", () => {
     const p = normalizePolicy({ name: "t4", defaultAction: "deny", rules: [rule({ id: "x", dst: "10.0.0.0/30" })] });
     const hit = simulatePacket(p, parsePacket({ protocol: "tcp", src: "1.1.1.1", dst: "10.0.0.3", dstPort: 1 }));
@@ -191,6 +195,40 @@ describe("T5 regression suite", () => {
     const b = exportPolicy(p, "json", { version: 1 });
     expect(a.sha256).toBe(b.sha256);
     expect(exportPolicy(p, "iptables", { version: 1 }).body).toContain("-A FORWARD -p tcp -s 10.10.0.0/24 -d 10.20.0.10 --dport 22");
+  });
+
+  const hints = (rules: Parameters<typeof rule>[0][]) =>
+    analyzePolicy(normalizePolicy({ name: "hints", defaultAction: "deny", rules: rules.map(rule) })).findings;
+
+  it("T5.6 an explicit full port range is ALLOW_ALL, not just a wide range", () => {
+    const f = hints([{ id: "a", dstPorts: { from: 1, to: 65535 } }]);
+    expect(f).toHaveLength(1);
+    expect(f[0]).toMatchObject({ code: "ALLOW_ALL", severity: "critical", ruleId: "a" });
+    expect(f[0].message).toContain("all TCP traffic");
+  });
+
+  it("T5.7 splitting 'any' into two /1 ranges does not hide an exposed sensitive port", () => {
+    const ssh = { dstPorts: { from: 22, to: 22 } };
+    const f = hints([{ id: "low", src: "0.0.0.0/1", ...ssh }, { id: "high", src: "128.0.0.0/1", ...ssh }]);
+    const exposed = f.filter((x) => x.code === "SENSITIVE_PORT_EXPOSED");
+    expect(exposed.map((x) => x.ruleId)).toEqual(["low", "high"]);
+    expect(exposed[0]).toMatchObject({ severity: "medium" });
+    expect(exposed[0].message).toContain("0.0.0.0/1");
+  });
+
+  it("T5.8 a source inside the broad threshold is not reported as exposed", () => {
+    const f = hints([{ id: "a", src: "10.0.0.0/16", dstPorts: { from: 22, to: 22 } }]);
+    expect(f.filter((x) => x.code === "SENSITIVE_PORT_EXPOSED")).toEqual([]);
+  });
+
+  it("T5.9 sensitive ports respect the service protocol", () => {
+    const exposed = (protocol: "tcp" | "udp", port: number) =>
+      hints([{ id: "a", protocol, dst: "10.0.0.1", dstPorts: { from: port, to: port } }]).filter(
+        (x) => x.code === "SENSITIVE_PORT_EXPOSED",
+      );
+    expect(exposed("udp", 22)).toEqual([]); // SSH is TCP only
+    expect(exposed("udp", 3389)).toHaveLength(1); // RDP also runs over UDP
+    expect(exposed("tcp", 22)).toHaveLength(1);
   });
 
   it("T5.5 rejects malformed policy input", () => {
