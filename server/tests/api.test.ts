@@ -8,6 +8,7 @@ import path from "node:path";
 import request from "supertest";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
+import { config } from "../src/config.js";
 import { openDb, type DB } from "../src/repo/db.js";
 import { createUser } from "../src/repo/users.js";
 
@@ -126,6 +127,62 @@ describe("API", () => {
     expect(res.body).toMatchObject({ unchanged: true, version: 1 });
   });
 
+  it("T-final: repeated policy creation does not create a duplicate policy", async () => {
+    const before = db.prepare("SELECT COUNT(*) AS n FROM policies").get();
+    const res = await request(app)
+      .post("/api/policies")
+      .set("Cookie", op.cookie)
+      .set("x-csrf-token", op.csrf)
+      .send({ policy: sample });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ unchanged: true, policyId, version: 1 });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM policies").get()).toEqual(before);
+    expect(db.prepare("SELECT * FROM audit_events WHERE action='policy.duplicate'").get()).toBeTruthy();
+  });
+
+  const lastRejection = () =>
+    db.prepare("SELECT * FROM audit_events WHERE action='request.rejected' ORDER BY id DESC LIMIT 1").get() as Record<string, string>;
+
+  it("T-final: rejected input is audited with the actor but without the submitted values", async () => {
+    const res = await request(app)
+      .post("/api/policies")
+      .set("Cookie", op.cookie)
+      .set("x-csrf-token", op.csrf)
+      .send({ policy: { ...sample, rules: [{ ...sample.rules[0], src: "10.77.77.77/8" }] } });
+    expect(res.status).toBe(400);
+    const row = lastRejection();
+    expect(row).toMatchObject({ actor_name: "operator", outcome: "failure", target: "POST /api/policies" });
+    expect(JSON.parse(row.details)).toEqual({ code: "VALIDATION_FAILED", fields: ["rules.0.src"] });
+    expect(JSON.stringify(row)).not.toContain("10.77.77.77");
+  });
+
+  it("T-final: oversized input is audited and attributed to the signed-in user", async () => {
+    await request(app)
+      .post("/api/policies")
+      .set("Cookie", op.cookie)
+      .set("x-csrf-token", op.csrf)
+      .send({ policy: sample, comment: "y".repeat(300 * 1024) });
+    const row = lastRejection();
+    expect(row.actor_name).toBe("operator");
+    expect(JSON.parse(row.details).code).toBe("PAYLOAD_TOO_LARGE");
+  });
+
+  it("T-final: an unauthenticated request for protected data is audited", async () => {
+    await request(app).get("/api/policies");
+    const row = lastRejection();
+    expect(row).toMatchObject({ actor_name: null, target: "GET /api/policies" });
+    expect(JSON.parse(row.details).code).toBe("UNAUTHENTICATED");
+  });
+
+  it("does not add a second audit row for failures already logged where they happen", async () => {
+    const count = () => (db.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='request.rejected'").get() as { n: number }).n;
+    const before = count();
+    await request(app).get("/api/auth/me"); // normal signed-out page load
+    await request(app).post("/api/auth/login").send({ username: "operator", password: "nope" });
+    await request(app).post(`/api/policies/${policyId}/analyze`).set("Cookie", op.cookie).send({}); // missing CSRF
+    expect(count()).toBe(before);
+  });
+
   it("full workflow: analyze → simulate → new version → diff → export", async () => {
     const auth = (r: request.Test) => r.set("Cookie", op.cookie).set("x-csrf-token", op.csrf);
 
@@ -161,6 +218,31 @@ describe("API", () => {
   it("audit log never stores passwords", () => {
     const all = JSON.stringify(db.prepare("SELECT * FROM audit_events").all());
     expect(all).not.toContain("-pass-123");
+  });
+});
+
+describe("T-final: rate limiting on sensitive actions", () => {
+  it("limits each user separately, logs one denial, and leaves reads and other users working", async () => {
+    const db = openDb(":memory:");
+    await seed(db);
+    const app = createApp(db);
+    const op = await login(app, "operator");
+    const admin = await login(app, "admin");
+    const create = (who: typeof op, name: string) =>
+      request(app).post("/api/policies").set("Cookie", who.cookie).set("x-csrf-token", who.csrf).send({ policy: { ...sample, name } });
+
+    const statuses: number[] = [];
+    for (let i = 0; i < config.sensitiveActionsPerMinute + 3; i++) statuses.push((await create(op, `p${i}`)).status);
+
+    expect(statuses.filter((s) => s === 201)).toHaveLength(config.sensitiveActionsPerMinute);
+    expect(statuses.filter((s) => s === 429)).toHaveLength(3);
+    const denials = db.prepare("SELECT * FROM audit_events WHERE action='rate_limit'").all() as Record<string, string>[];
+    expect(denials).toHaveLength(1);
+    expect(denials[0]).toMatchObject({ actor_name: "operator", outcome: "denied" });
+
+    expect((await request(app).get("/api/policies").set("Cookie", op.cookie)).status).toBe(200);
+    expect((await create(admin, "from-admin")).status).toBe(201);
+    db.close();
   });
 });
 

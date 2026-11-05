@@ -1,13 +1,13 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { config } from "../../config.js";
+import { config, SESSION_COOKIE } from "../../config.js";
 import { recordAudit } from "../../repo/audit.js";
 import type { DB } from "../../repo/db.js";
 import { DUMMY_HASH_PROMISE, verifyPassword } from "../../repo/password.js";
 import { createSession, deleteSession, findUserByUsername } from "../../repo/users.js";
 import { AppError } from "../errors.js";
-import { asyncHandler, currentUser, requireAuth, SESSION_COOKIE, type AuthedLocals } from "../middleware.js";
+import { asyncHandler, currentUser, requireAuth, type AuthedLocals } from "../middleware.js";
 
 const loginSchema = z.object({ username: z.string().min(1).max(64), password: z.string().min(1).max(256) }).strict();
 

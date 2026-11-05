@@ -2,13 +2,13 @@
  * Authentication, authorization and CSRF — all enforced on the server.
  */
 import type { NextFunction, Request, RequestHandler, Response } from "express";
+import rateLimit from "express-rate-limit";
 import { timingSafeEqual } from "node:crypto";
+import { config, SESSION_COOKIE } from "../config.js";
 import { recordAudit } from "../repo/audit.js";
 import type { DB } from "../repo/db.js";
 import { getSession, type Role, type User } from "../repo/users.js";
 import { AppError } from "./errors.js";
-
-export const SESSION_COOKIE = "ff_session";
 
 /** Role hierarchy: admin ⊃ operator ⊃ viewer. */
 const RANK: Record<Role, number> = { viewer: 1, operator: 2, admin: 3 };
@@ -58,6 +58,29 @@ export function requireRole(db: DB, minimum: Role): RequestHandler {
     });
     next(new AppError("FORBIDDEN", "You do not have permission to perform this action"));
   };
+}
+
+/**
+ * Per-user limit on actions that write results or configuration, or release a policy.
+ * Mount after requireAuth, because the limit is counted per signed-in user.
+ */
+export function sensitiveActionLimiter(db: DB): RequestHandler {
+  return rateLimit({
+    windowMs: 60_000,
+    limit: config.sensitiveActionsPerMinute,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    keyGenerator: (_req, res) => currentUser(res).id,
+    handler: (req, res, next) => {
+      const { used, limit } = (req as Request & { rateLimit: { used: number; limit: number } }).rateLimit;
+      // Log only the first denial in each window, so a flood can't also flood the audit log.
+      if (used === limit + 1) {
+        const user = currentUser(res);
+        recordAudit(db, { actorId: user.id, actorName: user.username, action: "rate_limit", outcome: "denied", target: `${req.method} ${req.baseUrl}${req.path}`, ip: req.ip });
+      }
+      next(new AppError("RATE_LIMITED", "Too many requests. Try again in a minute."));
+    },
+  });
 }
 
 /** Wraps async handlers so rejections reach the error handler (Express 4). */

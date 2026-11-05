@@ -1,7 +1,7 @@
 /**
  * Policy workflow: editor (FR-1) → analysis (FR-2, FR-3) → simulator (FR-4) → diff (FR-5) → export (FR-6).
  */
-import { Router, type Request, type Response } from "express";
+import { Router, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
 import {
   analyzePolicy,
@@ -26,7 +26,7 @@ import {
   saveResult,
 } from "../../repo/policies.js";
 import { AppError } from "../errors.js";
-import { currentUser, requireRole } from "../middleware.js";
+import { currentUser, requireRole, sensitiveActionLimiter } from "../middleware.js";
 
 const idParam = z.string().uuid();
 const versionQuery = z.coerce.number().int().positive().optional();
@@ -34,7 +34,8 @@ const submitSchema = z.object({ policy: z.unknown(), comment: z.string().max(200
 
 export function policyRoutes(db: DB): Router {
   const r = Router();
-  const operator = requireRole(db, "operator");
+  // Role check first, so a viewer's denied request doesn't spend the rate limit.
+  const sensitive: RequestHandler[] = [requireRole(db, "operator"), sensitiveActionLimiter(db)];
 
   const audit = (req: Request, res: Response, action: string, target: string, details?: Record<string, unknown>) => {
     const u = currentUser(res);
@@ -67,15 +68,15 @@ export function policyRoutes(db: DB): Router {
   });
 
   // ---- FR-1 rule editor (operator+) ----
-  r.post("/", operator, (req, res) => {
+  r.post("/", ...sensitive, (req, res) => {
     const body = submitSchema.parse(req.body);
     const policy = normalizePolicy(body.policy);
-    const v = createPolicy(db, policy, currentUser(res).id, body.comment);
-    audit(req, res, "policy.create", v.policyId, { version: 1, rules: policy.rules.length, sha256: v.sha256 });
-    res.status(201).json(v);
+    const { version: v, unchanged } = createPolicy(db, policy, currentUser(res).id, body.comment);
+    audit(req, res, unchanged ? "policy.duplicate" : "policy.create", v.policyId, { version: v.version, rules: policy.rules.length, sha256: v.sha256 });
+    res.status(unchanged ? 200 : 201).json({ ...v, unchanged });
   });
 
-  r.post("/:id/versions", operator, (req, res) => {
+  r.post("/:id/versions", ...sensitive, (req, res) => {
     const id = idParam.parse(req.params.id);
     const body = submitSchema.parse(req.body);
     const policy = normalizePolicy(body.policy);
@@ -89,7 +90,7 @@ export function policyRoutes(db: DB): Router {
   });
 
   // ---- FR-2 + FR-3 analysis ----
-  r.post("/:id/analyze", operator, (req, res) => {
+  r.post("/:id/analyze", ...sensitive, (req, res) => {
     const v = loadVersion(req);
     const thresholds = getSetting<HintThresholds>(db, "hintThresholds", DEFAULT_HINT_THRESHOLDS);
     const result = analyzePolicy(v.policy, thresholds);
@@ -99,7 +100,7 @@ export function policyRoutes(db: DB): Router {
   });
 
   // ---- FR-4 packet simulator ----
-  r.post("/:id/simulate", operator, (req, res) => {
+  r.post("/:id/simulate", ...sensitive, (req, res) => {
     const v = loadVersion(req);
     const packet = parsePacket(req.body?.packet);
     const result = simulatePacket(v.policy, packet);
@@ -119,7 +120,7 @@ export function policyRoutes(db: DB): Router {
   });
 
   // ---- FR-6 export (operator+) ----
-  r.get("/:id/export", operator, (req, res) => {
+  r.get("/:id/export", ...sensitive, (req, res) => {
     const v = loadVersion(req);
     const format = z.enum(["json", "iptables"]).default("json").parse(req.query.format);
     const out = exportPolicy(v.policy, format, { version: v.version });

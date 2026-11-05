@@ -3,6 +3,8 @@
 All endpoints are under `/api`. Bodies are JSON. State-changing requests need the `X-CSRF-Token` header returned by login.
 
 Errors always look like `{ "error": { "code": "VALIDATION_FAILED", "message": "...", "details": [...] } }`.
+Saving, analyzing, simulating, exporting and changing settings are limited per user (`SENSITIVE_ACTIONS_PER_MINUTE`, default 60); login is limited per IP.
+
 Codes: `VALIDATION_FAILED` 400 · `UNAUTHENTICATED` 401 · `FORBIDDEN` / `CSRF_FAILED` 403 · `NOT_FOUND` 404 · `PAYLOAD_TOO_LARGE` 413 · `UNSUPPORTED_MEDIA_TYPE` 415 · `RATE_LIMITED` 429 · `INTERNAL` 500.
 
 | Method | Path | Role | Purpose |
@@ -12,7 +14,7 @@ Codes: `VALIDATION_FAILED` 400 · `UNAUTHENTICATED` 401 · `FORBIDDEN` / `CSRF_F
 | POST | `/auth/logout` | any | End session |
 | GET | `/auth/me` | any | Current user + CSRF token |
 | GET | `/policies` | viewer | List policies |
-| POST | `/policies` | operator | `{policy, comment?}` → create (v1) |
+| POST | `/policies` | operator | `{policy, comment?}` → create (v1); if a policy's latest version is identical, returns it with `200` and `unchanged: true` |
 | GET | `/policies/:id?version=` | viewer | Get latest or specific version |
 | GET | `/policies/:id/versions` | viewer | Version history |
 | POST | `/policies/:id/versions` | operator | New version (no-op if identical → `unchanged: true`) |

@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, download, type Finding, type User } from "../api";
+import { DiffView, type PolicyDiff } from "./DiffView";
 
 interface PolicySummary {
   id: string;
@@ -59,7 +60,8 @@ export function PolicyWorkspace({ user }: { user: User }) {
   const [analysis, setAnalysis] = useState<{ findings: Finding[]; summary: Record<string, number>; engineVersion: string } | null>(null);
   const [packet, setPacket] = useState({ protocol: "tcp", src: "10.10.0.5", dst: "10.20.0.10", dstPort: "22" });
   const [sim, setSim] = useState<any>(null);
-  const [cmp, setCmp] = useState<{ from: number; to: number; diff: any } | null>(null);
+  const [cmp, setCmp] = useState<{ from: number; to: number; diff: PolicyDiff } | null>(null);
+  const [cmpChoice, setCmpChoice] = useState<{ from?: number; to?: number }>({});
   const [history, setHistory] = useState<any[]>([]);
 
   const refreshList = useCallback(async () => {
@@ -73,6 +75,7 @@ export function PolicyWorkspace({ user }: { user: User }) {
     setAnalysis(null);
     setSim(null);
     setCmp(null);
+    setCmpChoice({});
     const [p, vs, h] = await Promise.all([
       api("GET", `/policies/${id}${v ? `?version=${v}` : ""}`),
       api<{ versions: VersionInfo[] }>("GET", `/policies/${id}/versions`),
@@ -116,7 +119,7 @@ export function PolicyWorkspace({ user }: { user: User }) {
         const r = await api("POST", "/policies", body);
         await refreshList();
         await load(r.policyId);
-        setNotice("Policy created (version 1).");
+        setNotice(r.unchanged ? `An identical policy already exists, so it was opened instead (version ${r.version}).` : "Policy created (version 1).");
       } else {
         const r = await api("POST", `/policies/${selected}/versions`, body);
         await refreshList();
@@ -150,6 +153,10 @@ export function PolicyWorkspace({ user }: { user: User }) {
       const hash = await download(`/policies/${selected}/export?format=${format}&version=${version}`);
       setNotice(`Exported. SHA-256: ${hash}`);
     });
+
+  // Default to the two newest versions until the user picks others.
+  const compareFrom = cmpChoice.from ?? versions[1]?.version;
+  const compareTo = cmpChoice.to ?? versions[0]?.version;
 
   return (
     <div className="workspace">
@@ -302,13 +309,26 @@ export function PolicyWorkspace({ user }: { user: User }) {
               {versions.length < 2 ? (
                 <p className="muted">Save a second version to compare.</p>
               ) : (
-                <div className="row">
-                  <button onClick={() => compare(versions[1].version, versions[0].version)}>
-                    Compare v{versions[1].version} → v{versions[0].version}
-                  </button>
+                <div className="row wrap">
+                  <select aria-label="Compare from version" value={compareFrom} onChange={(e) => setCmpChoice({ ...cmpChoice, from: Number(e.target.value) })}>
+                    {versions.map((v) => (
+                      <option key={v.version} value={v.version}>
+                        v{v.version}
+                      </option>
+                    ))}
+                  </select>
+                  <span aria-hidden="true">→</span>
+                  <select aria-label="Compare to version" value={compareTo} onChange={(e) => setCmpChoice({ ...cmpChoice, to: Number(e.target.value) })}>
+                    {versions.map((v) => (
+                      <option key={v.version} value={v.version}>
+                        v{v.version}
+                      </option>
+                    ))}
+                  </select>
+                  <button onClick={() => compare(compareFrom, compareTo)}>Compare</button>
                 </div>
               )}
-              {cmp && <pre className="code">{JSON.stringify(cmp.diff, null, 2)}</pre>}
+              {cmp && <DiffView from={cmp.from} to={cmp.to} diff={cmp.diff} />}
             </div>
 
             {/* FR-6 */}
