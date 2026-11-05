@@ -5,7 +5,7 @@ import { listAudit, recordAudit } from "../../repo/audit.js";
 import type { DB } from "../../repo/db.js";
 import { getSetting, setSetting } from "../../repo/policies.js";
 import { listUsers } from "../../repo/users.js";
-import { currentUser } from "../middleware.js";
+import { currentUser, sensitiveActionLimiter } from "../middleware.js";
 
 const thresholdSchema = z
   .object({
@@ -38,7 +38,7 @@ export function adminRoutes(db: DB): Router {
   });
 
   // High-impact: changes how every future analysis is scored. Client must confirm first.
-  r.put("/settings/hint-thresholds", (req, res) => {
+  r.put("/settings/hint-thresholds", sensitiveActionLimiter(db), (req, res) => {
     const before = getSetting<HintThresholds>(db, "hintThresholds", DEFAULT_HINT_THRESHOLDS);
     const after = thresholdSchema.parse(req.body);
     setSetting(db, "hintThresholds", after);

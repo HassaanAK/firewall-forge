@@ -39,7 +39,7 @@ const hasPolicies = db.prepare("SELECT COUNT(*) AS n FROM policies").get() as { 
 if (hasPolicies.n === 0) {
   for (const file of ["sample-policy.json", "flawed-policy.json"]) {
     const raw = JSON.parse(readFileSync(path.join(ROOT_DIR, "fixtures", file), "utf8"));
-    const v = createPolicy(db, normalizePolicy(raw), operatorId, `Seeded from fixtures/${file}`);
+    const { version: v } = createPolicy(db, normalizePolicy(raw), operatorId, `Seeded from fixtures/${file}`);
     console.log(`+ policy "${v.policy.name}" (${v.policyId})`);
   }
 }

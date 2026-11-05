@@ -31,11 +31,30 @@ export function listPolicies(db: DB): PolicySummary[] {
     .all() as PolicySummary[];
 }
 
-export function createPolicy(db: DB, policy: Policy, userId: string, comment?: string): PolicyVersion {
+/**
+ * Creates a policy unless one whose latest version has an identical body already
+ * exists (handles repeated submission without creating duplicate policies).
+ */
+export function createPolicy(
+  db: DB,
+  policy: Policy,
+  userId: string,
+  comment?: string,
+): { version: PolicyVersion; unchanged: boolean } {
   const id = randomUUID();
   return db.transaction(() => {
+    const existing = db
+      .prepare(
+        `SELECT v.policy_id AS policyId FROM policy_versions v
+         WHERE v.body_sha256 = ?
+           AND v.version = (SELECT MAX(version) FROM policy_versions WHERE policy_id = v.policy_id)
+         LIMIT 1`,
+      )
+      .get(sha256(JSON.stringify(policy))) as { policyId: string } | undefined;
+    if (existing) return { version: getVersion(db, existing.policyId)!, unchanged: true };
+
     db.prepare("INSERT INTO policies (id, name, created_by) VALUES (?, ?, ?)").run(id, policy.name, userId);
-    return insertVersion(db, id, 1, policy, userId, comment);
+    return { version: insertVersion(db, id, 1, policy, userId, comment), unchanged: false };
   })();
 }
 
