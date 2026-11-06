@@ -54,6 +54,12 @@ export interface Finding {
   ruleId: string;
   /** Other rule involved, e.g. the rule that shadows this one. */
   relatedRuleId?: string;
+  /**
+   * Every other rule involved, in policy order. Set when several rules act
+   * together, e.g. a rule shadowed by the union of earlier rules.
+   * relatedRuleId is always the first entry, for older clients.
+   */
+  relatedRuleIds?: string[];
   message: string;
   recommendation: string;
 }
