@@ -255,7 +255,7 @@ export function PolicyWorkspace({ user }: { user: User }) {
                             </td>
                             <td>
                               {f.ruleId}
-                              {f.relatedRuleId && <span className="muted"> ↔ {f.relatedRuleId}</span>}
+                              {f.relatedRuleId && <span className="muted"> ↔ {(f.relatedRuleIds ?? [f.relatedRuleId]).join(", ")}</span>}
                             </td>
                             <td>{f.message}</td>
                             <td>{f.recommendation}</td>

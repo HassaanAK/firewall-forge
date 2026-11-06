@@ -83,7 +83,7 @@ All checks are enforced on the server (`server/src/api/middleware.ts`); the UI o
 ## Roadmap
 
 - [ ] Table-based rule editor (replace JSON textarea) — Member C
-- [ ] Union-based shadow detection (rule covered by several earlier rules together) — Member B
+- [x] Union-based shadow detection (rule covered by several earlier rules together) — Member B
 - [ ] Measurement script: coverage, false positives/negatives, decision latency — Members B/D
 - [ ] User management UI for admins — Member A
 - [ ] Sanitized PDF/HTML report export — Member C

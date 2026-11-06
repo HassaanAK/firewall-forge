@@ -1,0 +1,56 @@
+{
+  "id": "L07",
+  "title": "Port range split across two allows",
+  "purpose": "Union coverage on the port dimension with the same action, and 100 ports is not 'wide'.",
+  "policy": {
+    "name": "L07 union redundant ports",
+    "defaultAction": "deny",
+    "rules": [
+      {
+        "id": "r1",
+        "name": "App ports 8000-8049",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.30.0.0/24",
+        "dst": "10.20.0.30",
+        "dstPorts": {
+          "from": 8000,
+          "to": 8049
+        },
+        "enabled": true
+      },
+      {
+        "id": "r2",
+        "name": "App ports 8050-8099",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.30.0.0/24",
+        "dst": "10.20.0.30",
+        "dstPorts": {
+          "from": 8050,
+          "to": 8099
+        },
+        "enabled": true
+      },
+      {
+        "id": "r3",
+        "name": "App ports 8000-8099",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.30.0.0/24",
+        "dst": "10.20.0.30",
+        "dstPorts": {
+          "from": 8000,
+          "to": 8099
+        },
+        "enabled": true
+      }
+    ]
+  },
+  "expected": [
+    {
+      "finding": "REDUNDANT:r3",
+      "reason": "8000-8099 = 8000-8049 + 8050-8099, already allowed by r1 and r2."
+    }
+  ]
+}
