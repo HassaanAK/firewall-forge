@@ -43,7 +43,7 @@ flowchart LR
 ## Workflow sequence
 
 1. **Rule editor (FR-1)** — `normalizePolicy()` rejects bad input and canonicalizes CIDRs.
-2. **Shadow/conflict (FR-2)** — single-rule coverage first, then union coverage (box subtraction over protocol × src × dst × port, `engine/coverage.ts`) for rules hidden only by several earlier rules together; findings carry every rule id involved (`relatedRuleIds`).
+2. **Shadow/conflict (FR-2)** — union coverage (box subtraction over protocol × src × dst × port, `engine/coverage.ts`) finds rules hidden by one or several earlier rules; findings carry every rule that takes part of the hidden rule's traffic (`relatedRuleIds`). A conflict is reported only where the earlier rule actually decides shared traffic.
 3. **Least-privilege hints (FR-3)** — thresholds read from `settings` and stored with each result.
 4. **Packet simulator (FR-4)** — first-match with per-rule trace.
 5. **Version comparison (FR-5)** — added / removed / modified / moved by rule id.
