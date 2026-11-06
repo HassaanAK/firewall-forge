@@ -1,0 +1,43 @@
+{
+  "id": "L09",
+  "title": "Partial overlap with opposite actions",
+  "purpose": "Classic CONFLICT: order decides the overlap (10.40.0.128/25, ports 85-90).",
+  "policy": {
+    "name": "L09 basic conflict",
+    "defaultAction": "deny",
+    "rules": [
+      {
+        "id": "r1",
+        "name": "Allow web ports",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.40.0.0/24",
+        "dst": "10.20.0.40",
+        "dstPorts": {
+          "from": 80,
+          "to": 90
+        },
+        "enabled": true
+      },
+      {
+        "id": "r2",
+        "name": "Block upper half 85-100",
+        "action": "deny",
+        "protocol": "tcp",
+        "src": "10.40.0.128/25",
+        "dst": "10.20.0.40",
+        "dstPorts": {
+          "from": 85,
+          "to": 100
+        },
+        "enabled": true
+      }
+    ]
+  },
+  "expected": [
+    {
+      "finding": "CONFLICT:r2<r1",
+      "reason": "10.40.0.128/25 -> :85-90 is allowed by r1 although r2 would deny it."
+    }
+  ]
+}

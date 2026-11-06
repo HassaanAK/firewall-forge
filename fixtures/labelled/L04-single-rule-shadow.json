@@ -1,0 +1,40 @@
+{
+  "id": "L04",
+  "title": "Allow hidden behind a broader deny",
+  "purpose": "One earlier rule covers a later rule with the opposite action.",
+  "policy": {
+    "name": "L04 single shadow",
+    "defaultAction": "deny",
+    "rules": [
+      {
+        "id": "r1",
+        "name": "Block partner range to servers",
+        "action": "deny",
+        "protocol": "tcp",
+        "src": "203.0.113.0/24",
+        "dst": "10.20.0.0/24",
+        "dstPorts": null,
+        "enabled": true
+      },
+      {
+        "id": "r2",
+        "name": "Allow one partner host HTTPS",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "203.0.113.7",
+        "dst": "10.20.0.10",
+        "dstPorts": {
+          "from": 443,
+          "to": 443
+        },
+        "enabled": true
+      }
+    ]
+  },
+  "expected": [
+    {
+      "finding": "SHADOWED:r2",
+      "reason": "203.0.113.7 -> 10.20.0.10:443 is inside r1 (deny, all ports), so the allow never applies."
+    }
+  ]
+}

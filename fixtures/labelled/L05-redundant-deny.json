@@ -1,0 +1,53 @@
+{
+  "id": "L05",
+  "title": "Duplicate deny inside a broader deny",
+  "purpose": "Same-action coverage is harmless but dead: REDUNDANT, not SHADOWED.",
+  "policy": {
+    "name": "L05 redundant deny",
+    "defaultAction": "deny",
+    "rules": [
+      {
+        "id": "r1",
+        "name": "Block bad range",
+        "action": "deny",
+        "protocol": "any",
+        "src": "198.51.100.0/24",
+        "dst": "any",
+        "dstPorts": null,
+        "enabled": true
+      },
+      {
+        "id": "r2",
+        "name": "Block bad half to SSH",
+        "action": "deny",
+        "protocol": "tcp",
+        "src": "198.51.100.0/25",
+        "dst": "10.20.0.10",
+        "dstPorts": {
+          "from": 22,
+          "to": 22
+        },
+        "enabled": true
+      },
+      {
+        "id": "r3",
+        "name": "Admin SSH",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.10.0.0/24",
+        "dst": "10.20.0.10",
+        "dstPorts": {
+          "from": 22,
+          "to": 22
+        },
+        "enabled": true
+      }
+    ]
+  },
+  "expected": [
+    {
+      "finding": "REDUNDANT:r2",
+      "reason": "r1 already denies all of r2's traffic."
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "id": "L10",
+  "title": "Overlap already taken by an earlier same-action rule",
+  "purpose": "r3 overlaps r2 only on 10.50.0.0/25 port 80, and r1 matches all of that first. r2 never decides any of r3's traffic, so r3 has no conflict with r2.",
+  "policy": {
+    "name": "L10 conflict already consumed",
+    "defaultAction": "deny",
+    "rules": [
+      {
+        "id": "r1",
+        "name": "Allow lower half on 80",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.50.0.0/25",
+        "dst": "10.20.0.50",
+        "dstPorts": {
+          "from": 80,
+          "to": 80
+        },
+        "enabled": true
+      },
+      {
+        "id": "r2",
+        "name": "Block LAN on 80",
+        "action": "deny",
+        "protocol": "tcp",
+        "src": "10.50.0.0/24",
+        "dst": "10.20.0.50",
+        "dstPorts": {
+          "from": 80,
+          "to": 80
+        },
+        "enabled": true
+      },
+      {
+        "id": "r3",
+        "name": "Allow lower half 80-90",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.50.0.0/25",
+        "dst": "10.20.0.50",
+        "dstPorts": {
+          "from": 80,
+          "to": 90
+        },
+        "enabled": true
+      }
+    ]
+  },
+  "expected": [
+    {
+      "finding": "CONFLICT:r2<r1",
+      "reason": "10.50.0.0/25 -> :80 is allowed by r1 although r2 would deny it."
+    }
+  ]
+}
