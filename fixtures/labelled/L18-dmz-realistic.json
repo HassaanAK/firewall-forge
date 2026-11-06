@@ -1,0 +1,125 @@
+{
+  "id": "L18",
+  "title": "Realistic DMZ policy with three seeded mistakes",
+  "purpose": "Mixed policy: SSH exception before a block (intended conflict), duplicate DB rule, block list placed after public allows.",
+  "policy": {
+    "name": "L18 DMZ",
+    "defaultAction": "deny",
+    "rules": [
+      {
+        "id": "d1",
+        "name": "Public HTTPS to web",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "any",
+        "dst": "203.0.113.10",
+        "dstPorts": {
+          "from": 443,
+          "to": 443
+        },
+        "enabled": true
+      },
+      {
+        "id": "d2",
+        "name": "Public HTTP to web",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "any",
+        "dst": "203.0.113.10",
+        "dstPorts": {
+          "from": 80,
+          "to": 80
+        },
+        "enabled": true
+      },
+      {
+        "id": "d3",
+        "name": "Admin SSH to DMZ",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.10.0.0/24",
+        "dst": "203.0.113.0/28",
+        "dstPorts": {
+          "from": 22,
+          "to": 22
+        },
+        "enabled": true
+      },
+      {
+        "id": "d4",
+        "name": "Block other SSH to DMZ",
+        "action": "deny",
+        "protocol": "tcp",
+        "src": "any",
+        "dst": "203.0.113.0/28",
+        "dstPorts": {
+          "from": 22,
+          "to": 22
+        },
+        "enabled": true
+      },
+      {
+        "id": "d5",
+        "name": "DMZ to database",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "203.0.113.0/28",
+        "dst": "10.20.0.20",
+        "dstPorts": {
+          "from": 5432,
+          "to": 5432
+        },
+        "enabled": true
+      },
+      {
+        "id": "d6",
+        "name": "Web to database (duplicate)",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "203.0.113.10",
+        "dst": "10.20.0.20",
+        "dstPorts": {
+          "from": 5432,
+          "to": 5432
+        },
+        "enabled": true
+      },
+      {
+        "id": "d7",
+        "name": "Block known-bad range",
+        "action": "deny",
+        "protocol": "any",
+        "src": "198.51.100.0/24",
+        "dst": "any",
+        "dstPorts": null,
+        "enabled": true
+      }
+    ]
+  },
+  "expected": [
+    {
+      "finding": "BROAD_NETWORK:d1",
+      "reason": "Source 'any'."
+    },
+    {
+      "finding": "BROAD_NETWORK:d2",
+      "reason": "Source 'any'."
+    },
+    {
+      "finding": "CONFLICT:d4<d3",
+      "reason": "Admin SSH is allowed by d3 before d4 blocks SSH (intended exception, but order-dependent)."
+    },
+    {
+      "finding": "REDUNDANT:d6",
+      "reason": "d5 already allows 203.0.113.0/28 (includes .10) to the DB on 5432."
+    },
+    {
+      "finding": "CONFLICT:d7<d1",
+      "reason": "198.51.100.0/24 reaches the web server on 443 via d1 before the block list applies."
+    },
+    {
+      "finding": "CONFLICT:d7<d2",
+      "reason": "198.51.100.0/24 reaches the web server on 80 via d2 before the block list applies."
+    }
+  ]
+}

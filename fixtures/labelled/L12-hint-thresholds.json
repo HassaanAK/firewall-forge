@@ -1,0 +1,77 @@
+{
+  "id": "L12",
+  "title": "Exactly at and just past the hint thresholds",
+  "purpose": "Defaults: broad = prefix shorter than /16; wide = more than 100 ports.",
+  "policy": {
+    "name": "L12 hint thresholds",
+    "defaultAction": "deny",
+    "rules": [
+      {
+        "id": "r1",
+        "name": "/16 source, ports 1-100",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.0.0.0/16",
+        "dst": "10.20.0.60",
+        "dstPorts": {
+          "from": 1,
+          "to": 100
+        },
+        "enabled": true
+      },
+      {
+        "id": "r2",
+        "name": "/15 source",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.0.0.0/15",
+        "dst": "10.20.0.61",
+        "dstPorts": {
+          "from": 443,
+          "to": 443
+        },
+        "enabled": true
+      },
+      {
+        "id": "r3",
+        "name": "101 ports",
+        "action": "allow",
+        "protocol": "udp",
+        "src": "10.60.0.0/24",
+        "dst": "10.20.0.62",
+        "dstPorts": {
+          "from": 1000,
+          "to": 1100
+        },
+        "enabled": true
+      },
+      {
+        "id": "r4",
+        "name": "Wide destination",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.60.0.0/24",
+        "dst": "10.0.0.0/8",
+        "dstPorts": {
+          "from": 443,
+          "to": 443
+        },
+        "enabled": true
+      }
+    ]
+  },
+  "expected": [
+    {
+      "finding": "BROAD_NETWORK:r2",
+      "reason": "/15 is shorter than /16."
+    },
+    {
+      "finding": "WIDE_PORT_RANGE:r3",
+      "reason": "1000-1100 is 101 ports, more than 100."
+    },
+    {
+      "finding": "BROAD_NETWORK:r4",
+      "reason": "Destination 10.0.0.0/8 is shorter than /16."
+    }
+  ]
+}

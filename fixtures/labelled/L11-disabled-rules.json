@@ -1,0 +1,45 @@
+{
+  "id": "L11",
+  "title": "Disabled rules have no effect",
+  "purpose": "A disabled deny-all and a disabled allow-all must not shadow anything or raise hints.",
+  "policy": {
+    "name": "L11 disabled rules",
+    "defaultAction": "deny",
+    "rules": [
+      {
+        "id": "r1",
+        "name": "Old deny-all (disabled)",
+        "action": "deny",
+        "protocol": "any",
+        "src": "any",
+        "dst": "any",
+        "dstPorts": null,
+        "enabled": false
+      },
+      {
+        "id": "r2",
+        "name": "Admin SSH",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.10.0.0/24",
+        "dst": "10.20.0.10",
+        "dstPorts": {
+          "from": 22,
+          "to": 22
+        },
+        "enabled": true
+      },
+      {
+        "id": "r3",
+        "name": "Old allow-all (disabled)",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "any",
+        "dst": "any",
+        "dstPorts": null,
+        "enabled": false
+      }
+    ]
+  },
+  "expected": []
+}

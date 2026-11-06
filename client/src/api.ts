@@ -15,6 +15,7 @@ export interface Finding {
   severity: "info" | "low" | "medium" | "high" | "critical";
   ruleId: string;
   relatedRuleId?: string;
+  relatedRuleIds?: string[];
   message: string;
   recommendation: string;
 }

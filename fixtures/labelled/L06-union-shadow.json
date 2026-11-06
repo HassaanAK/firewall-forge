@@ -1,0 +1,50 @@
+{
+  "id": "L06",
+  "title": "Allow hidden by two denies together",
+  "purpose": "No single rule covers r3, but r1 and r2 (two /25 halves) do together.",
+  "policy": {
+    "name": "L06 union shadow",
+    "defaultAction": "deny",
+    "rules": [
+      {
+        "id": "r1",
+        "name": "Block lower half",
+        "action": "deny",
+        "protocol": "tcp",
+        "src": "10.0.0.0/25",
+        "dst": "10.20.0.10",
+        "dstPorts": null,
+        "enabled": true
+      },
+      {
+        "id": "r2",
+        "name": "Block upper half",
+        "action": "deny",
+        "protocol": "tcp",
+        "src": "10.0.0.128/25",
+        "dst": "10.20.0.10",
+        "dstPorts": null,
+        "enabled": true
+      },
+      {
+        "id": "r3",
+        "name": "Allow HTTPS from LAN",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.0.0.0/24",
+        "dst": "10.20.0.10",
+        "dstPorts": {
+          "from": 443,
+          "to": 443
+        },
+        "enabled": true
+      }
+    ]
+  },
+  "expected": [
+    {
+      "finding": "SHADOWED:r3",
+      "reason": "10.0.0.0/24 = 10.0.0.0/25 + 10.0.0.128/25, both denied on every port first."
+    }
+  ]
+}

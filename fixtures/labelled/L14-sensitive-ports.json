@@ -1,0 +1,106 @@
+{
+  "id": "L14",
+  "title": "Sensitive services and wide sources",
+  "purpose": "SSH/Telnet/SMB/MySQL/RDP/PostgreSQL from a source wider than /16. SMB is TCP-only; RDP is also UDP.",
+  "policy": {
+    "name": "L14 sensitive ports",
+    "defaultAction": "deny",
+    "rules": [
+      {
+        "id": "r1",
+        "name": "SSH from anywhere",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "any",
+        "dst": "10.20.0.70",
+        "dstPorts": {
+          "from": 22,
+          "to": 22
+        },
+        "enabled": true
+      },
+      {
+        "id": "r2",
+        "name": "MySQL from app subnet",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.70.0.0/24",
+        "dst": "10.20.0.71",
+        "dstPorts": {
+          "from": 3306,
+          "to": 3306
+        },
+        "enabled": true
+      },
+      {
+        "id": "r3",
+        "name": "RDP over UDP from half the internet",
+        "action": "allow",
+        "protocol": "udp",
+        "src": "0.0.0.0/1",
+        "dst": "10.20.0.72",
+        "dstPorts": {
+          "from": 3389,
+          "to": 3389
+        },
+        "enabled": true
+      },
+      {
+        "id": "r4",
+        "name": "UDP 445 from half the internet",
+        "action": "allow",
+        "protocol": "udp",
+        "src": "0.0.0.0/1",
+        "dst": "10.20.0.73",
+        "dstPorts": {
+          "from": 445,
+          "to": 445
+        },
+        "enabled": true
+      },
+      {
+        "id": "r5",
+        "name": "Ports 20-25 from 10/8",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.0.0.0/8",
+        "dst": "10.20.0.74",
+        "dstPorts": {
+          "from": 20,
+          "to": 25
+        },
+        "enabled": true
+      }
+    ]
+  },
+  "expected": [
+    {
+      "finding": "SENSITIVE_PORT_EXPOSED:r1",
+      "reason": "SSH (22/tcp) open to any source."
+    },
+    {
+      "finding": "BROAD_NETWORK:r1",
+      "reason": "Source 'any' is shorter than /16."
+    },
+    {
+      "finding": "SENSITIVE_PORT_EXPOSED:r3",
+      "reason": "RDP (3389/udp) open to 0.0.0.0/1."
+    },
+    {
+      "finding": "BROAD_NETWORK:r3",
+      "reason": "Source /1 is shorter than /16."
+    },
+    {
+      "finding": "BROAD_NETWORK:r4",
+      "reason": "Source /1 is shorter than /16. No sensitive hint: SMB is TCP only."
+    },
+    {
+      "finding": "SENSITIVE_PORT_EXPOSED:r5",
+      "reason": "Range 20-25 includes SSH (22) and Telnet (23), open to 10.0.0.0/8."
+    },
+    {
+      "finding": "BROAD_NETWORK:r5",
+      "reason": "Source /8 is shorter than /16."
+    }
+  ]
+}
