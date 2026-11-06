@@ -1,0 +1,48 @@
+{
+  "id": "L15",
+  "title": "Unreachable allow still gets least-privilege hints",
+  "purpose": "Design decision: hints describe what a rule permits, even when it is currently unreachable, because one reorder would make it live.",
+  "policy": {
+    "name": "L15 shadowed allow hinted",
+    "defaultAction": "deny",
+    "rules": [
+      {
+        "id": "r1",
+        "name": "Block TCP to jump host",
+        "action": "deny",
+        "protocol": "tcp",
+        "src": "any",
+        "dst": "10.20.0.80",
+        "dstPorts": null,
+        "enabled": true
+      },
+      {
+        "id": "r2",
+        "name": "SSH from anywhere to jump host",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "any",
+        "dst": "10.20.0.80",
+        "dstPorts": {
+          "from": 22,
+          "to": 22
+        },
+        "enabled": true
+      }
+    ]
+  },
+  "expected": [
+    {
+      "finding": "SHADOWED:r2",
+      "reason": "r1 denies all TCP to 10.20.0.80 first."
+    },
+    {
+      "finding": "BROAD_NETWORK:r2",
+      "reason": "Source 'any'."
+    },
+    {
+      "finding": "SENSITIVE_PORT_EXPOSED:r2",
+      "reason": "SSH open to any source if the rule were reached."
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "L13",
+  "title": "Allow-all written different ways",
+  "purpose": "0.0.0.0/0 equals 'any'; an explicit 1-65535 equals 'any port'. ICMP has no ports, so allow-all ICMP is broad, not ALLOW_ALL.",
+  "policy": {
+    "name": "L13 allow-all variants",
+    "defaultAction": "deny",
+    "rules": [
+      {
+        "id": "r1",
+        "name": "All TCP, spelled out",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "0.0.0.0/0",
+        "dst": "0.0.0.0/0",
+        "dstPorts": {
+          "from": 1,
+          "to": 65535
+        },
+        "enabled": true
+      },
+      {
+        "id": "r2",
+        "name": "All UDP",
+        "action": "allow",
+        "protocol": "udp",
+        "src": "any",
+        "dst": "any",
+        "dstPorts": null,
+        "enabled": true
+      },
+      {
+        "id": "r3",
+        "name": "All ICMP",
+        "action": "allow",
+        "protocol": "icmp",
+        "src": "any",
+        "dst": "any",
+        "dstPorts": null,
+        "enabled": true
+      }
+    ]
+  },
+  "expected": [
+    {
+      "finding": "ALLOW_ALL:r1",
+      "reason": "Any source, any destination, every TCP port."
+    },
+    {
+      "finding": "ALLOW_ALL:r2",
+      "reason": "Any source, any destination, every UDP port."
+    },
+    {
+      "finding": "BROAD_NETWORK:r3",
+      "reason": "Source and destination are 'any'; ICMP has no ports so it is not ALLOW_ALL."
+    }
+  ]
+}

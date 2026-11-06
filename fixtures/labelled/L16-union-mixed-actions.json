@@ -1,0 +1,56 @@
+{
+  "id": "L16",
+  "title": "Union of an allow and a deny hides a later allow",
+  "purpose": "Covering rules have mixed actions; part of r3's traffic is reversed, so SHADOWED.",
+  "policy": {
+    "name": "L16 union mixed actions",
+    "defaultAction": "deny",
+    "rules": [
+      {
+        "id": "r1",
+        "name": "Allow first /24",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.90.0.0/24",
+        "dst": "10.20.0.90",
+        "dstPorts": {
+          "from": 443,
+          "to": 443
+        },
+        "enabled": true
+      },
+      {
+        "id": "r2",
+        "name": "Block second /24",
+        "action": "deny",
+        "protocol": "tcp",
+        "src": "10.90.1.0/24",
+        "dst": "10.20.0.90",
+        "dstPorts": {
+          "from": 443,
+          "to": 443
+        },
+        "enabled": true
+      },
+      {
+        "id": "r3",
+        "name": "Allow both /24s",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.90.0.0/23",
+        "dst": "10.20.0.90",
+        "dstPorts": {
+          "from": 443,
+          "to": 443
+        },
+        "enabled": true
+      }
+    ]
+  },
+  "expected": [
+    {
+      "finding": "SHADOWED:r3",
+      "reason": "10.90.0.0/23 = r1 + r2; r2 denies half of r3's traffic first."
+    }
+  ]
+}

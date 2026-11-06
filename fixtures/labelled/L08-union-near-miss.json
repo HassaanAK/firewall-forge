@@ -1,0 +1,54 @@
+{
+  "id": "L08",
+  "title": "Two denies leave a gap",
+  "purpose": "Near miss for union shadowing: 10.0.0.192/26 is not covered, so r3 is reachable and only conflicts.",
+  "policy": {
+    "name": "L08 union near miss",
+    "defaultAction": "deny",
+    "rules": [
+      {
+        "id": "r1",
+        "name": "Block lower half",
+        "action": "deny",
+        "protocol": "tcp",
+        "src": "10.0.0.0/25",
+        "dst": "10.20.0.10",
+        "dstPorts": null,
+        "enabled": true
+      },
+      {
+        "id": "r2",
+        "name": "Block third quarter",
+        "action": "deny",
+        "protocol": "tcp",
+        "src": "10.0.0.128/26",
+        "dst": "10.20.0.10",
+        "dstPorts": null,
+        "enabled": true
+      },
+      {
+        "id": "r3",
+        "name": "Allow HTTPS from LAN",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.0.0.0/24",
+        "dst": "10.20.0.10",
+        "dstPorts": {
+          "from": 443,
+          "to": 443
+        },
+        "enabled": true
+      }
+    ]
+  },
+  "expected": [
+    {
+      "finding": "CONFLICT:r3<r1",
+      "reason": "For 10.0.0.0/25 -> :443, r1 denies before r3 can allow."
+    },
+    {
+      "finding": "CONFLICT:r3<r2",
+      "reason": "For 10.0.0.128/26 -> :443, r2 denies before r3 can allow."
+    }
+  ]
+}

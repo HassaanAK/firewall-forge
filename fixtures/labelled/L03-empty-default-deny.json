@@ -1,0 +1,11 @@
+{
+  "id": "L03",
+  "title": "Empty policy, default deny",
+  "purpose": "Edge case: no rules and a deny default is safe. Expect no findings.",
+  "policy": {
+    "name": "L03 empty default deny",
+    "defaultAction": "deny",
+    "rules": []
+  },
+  "expected": []
+}

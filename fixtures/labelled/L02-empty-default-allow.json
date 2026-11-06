@@ -1,0 +1,16 @@
+{
+  "id": "L02",
+  "title": "Empty policy, default allow",
+  "purpose": "Edge case: no rules at all and the default lets everything through.",
+  "policy": {
+    "name": "L02 empty default allow",
+    "defaultAction": "allow",
+    "rules": []
+  },
+  "expected": [
+    {
+      "finding": "DEFAULT_ALLOW:*",
+      "reason": "defaultAction is allow, so every packet is allowed."
+    }
+  ]
+}

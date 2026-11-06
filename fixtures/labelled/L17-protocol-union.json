@@ -1,0 +1,69 @@
+{
+  "id": "L17",
+  "title": "TCP + UDP + ICMP rules cover an 'any protocol' rule",
+  "purpose": "Union coverage on the protocol dimension.",
+  "policy": {
+    "name": "L17 protocol union",
+    "defaultAction": "deny",
+    "rules": [
+      {
+        "id": "r1",
+        "name": "All TCP to backup host",
+        "action": "allow",
+        "protocol": "tcp",
+        "src": "10.95.0.0/24",
+        "dst": "10.20.0.95",
+        "dstPorts": null,
+        "enabled": true
+      },
+      {
+        "id": "r2",
+        "name": "All UDP to backup host",
+        "action": "allow",
+        "protocol": "udp",
+        "src": "10.95.0.0/24",
+        "dst": "10.20.0.95",
+        "dstPorts": null,
+        "enabled": true
+      },
+      {
+        "id": "r3",
+        "name": "ICMP to backup host",
+        "action": "allow",
+        "protocol": "icmp",
+        "src": "10.95.0.0/24",
+        "dst": "10.20.0.95",
+        "dstPorts": null,
+        "enabled": true
+      },
+      {
+        "id": "r4",
+        "name": "Everything to backup host",
+        "action": "allow",
+        "protocol": "any",
+        "src": "10.95.0.0/24",
+        "dst": "10.20.0.95",
+        "dstPorts": null,
+        "enabled": true
+      }
+    ]
+  },
+  "expected": [
+    {
+      "finding": "WIDE_PORT_RANGE:r1",
+      "reason": "All 65535 TCP ports."
+    },
+    {
+      "finding": "WIDE_PORT_RANGE:r2",
+      "reason": "All 65535 UDP ports."
+    },
+    {
+      "finding": "WIDE_PORT_RANGE:r4",
+      "reason": "All 65535 ports."
+    },
+    {
+      "finding": "REDUNDANT:r4",
+      "reason": "tcp (r1) + udp (r2) + icmp (r3) already allow everything r4 allows."
+    }
+  ]
+}
