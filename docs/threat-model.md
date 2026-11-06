@@ -25,6 +25,6 @@ Production hosting, real network devices, external targets, and multi-tenant iso
 
 ## Residual risks
 
-- Union shadow detection has a work budget per rule (MAX_COVERAGE_WORK). A very large or hostile policy can exceed it; the rule is then reported as `UNION_CHECK_LIMIT` (info) instead of being checked fully.
+- Shadow and conflict detection share a work budget (`MAX_COVERAGE_WORK` per check, `MAX_POLICY_WORK` per policy) so a hostile 500-rule policy finishes in about a second. When it runs out, unfinished union checks are reported as `UNION_CHECK_LIMIT` (info) and unfinished conflict checks fall back to plain overlap, which may over-report `CONFLICT` but never hides one.
 - Rate limiting is in-memory, so it resets on restart.
 - Unauthenticated requests and login denials each write an audit row, so someone with network access could grow the audit table. The server listens locally, which limits this.

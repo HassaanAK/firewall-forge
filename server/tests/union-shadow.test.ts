@@ -7,6 +7,7 @@ import { analyzePolicy, detectShadowing, normalizePolicy, parsePacket, simulateP
 import { compileRules } from "../src/engine/compiled.js";
 import { unionCoverage } from "../src/engine/coverage.js";
 import { formatIPv4 } from "../src/engine/ip.js";
+import { findingKey, oracleOrderFindings } from "./helpers/oracle.js";
 
 type RuleInput = Partial<Policy["rules"][number]> & { id: string };
 
@@ -246,7 +247,7 @@ describe("T3.12 union findings agree with the packet simulator", () => {
 describe("unionCoverage helper", () => {
   it("returns too-complex when the work budget is tiny", () => {
     const c = compileRules(policyOf({ id: "a", src: "10.0.0.0/25" }, { id: "b", src: "10.0.0.128/25" }, { id: "t", src: "10.0.0.0/24" }).rules);
-    expect(unionCoverage(c[2], c.slice(0, 2), 1)).toEqual({ status: "too-complex" });
+    expect(unionCoverage(c[2], c.slice(0, 2), { left: 1 })).toEqual({ status: "too-complex" });
     expect(unionCoverage(c[2], c.slice(0, 2)).status).toBe("covered");
   });
 
@@ -256,4 +257,76 @@ describe("unionCoverage helper", () => {
     );
     expect(res.findings).toContainEqual(expect.objectContaining({ code: "SHADOWED", ruleId: "web" }));
   });
+});
+
+describe("T2 overlapping networks: conflicts only where the earlier rule really decides", () => {
+  it("T2.3 no CONFLICT when rules above already take all the shared traffic", () => {
+    const p = policyOf(
+      { id: "r1", action: "allow", src: "10.50.0.0/25", dstPorts: { from: 80, to: 80 } },
+      { id: "r2", action: "deny", src: "10.50.0.0/24", dstPorts: { from: 80, to: 80 } },
+      { id: "r3", action: "allow", src: "10.50.0.0/25", dstPorts: { from: 80, to: 90 } },
+    );
+    const keys = detectShadowing(p).map((f) => `${f.code}:${f.ruleId}<${f.relatedRuleId}`);
+    expect(keys).toEqual(["CONFLICT:r2<r1"]); // not CONFLICT:r3<r2
+  });
+
+  it("T2.4 a CONFLICT is still reported when only part of the shared traffic is taken above", () => {
+    const p = policyOf(
+      { id: "r1", action: "allow", src: "10.50.0.0/26", dstPorts: { from: 80, to: 80 } },
+      { id: "r2", action: "deny", src: "10.50.0.0/24", dstPorts: { from: 80, to: 80 } },
+      { id: "r3", action: "allow", src: "10.50.0.0/25", dstPorts: { from: 80, to: 90 } },
+    );
+    // r2 still decides 10.50.0.64/26 port 80, which r3 would allow.
+    expect(detectShadowing(p).map((f) => `${f.code}:${f.ruleId}<${f.relatedRuleId}`)).toEqual(["CONFLICT:r2<r1", "CONFLICT:r3<r2"]);
+  });
+
+  it("T2.5 a hostile policy of 500 overlapping rules finishes quickly", () => {
+    const rules: RuleInput[] = Array.from({ length: 500 }, (_, i) => ({
+      id: `x${i}`,
+      action: i % 2 ? "deny" : "allow",
+      src: i < 250 ? `10.${i}.0.0/16` : "10.0.0.0/8", // every rule overlaps many others
+      dstPorts: { from: 1 + (i % 50), to: 1000 + i },
+    }));
+    const started = performance.now();
+    detectShadowing(policyOf(...rules));
+    expect(performance.now() - started).toBeLessThan(5000);
+  }, 30_000);
+});
+
+describe("T3.13 all order findings agree with the brute-force oracle", () => {
+  it("SHADOWED, REDUNDANT and CONFLICT match first-match ground truth on 300 random policies", () => {
+    const rand = mulberry32(7);
+    const pick = <T,>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)];
+    const cidrs = ["any", "10.0.0.0/8", "10.0.0.0/16", "10.0.0.0/24", "10.0.0.0/25", "10.0.0.128/25", "10.0.0.0/26", "10.0.0.64/26", "10.0.0.7", "10.1.0.0/16"];
+    const protocols = ["tcp", "udp", "icmp", "any"] as const;
+    let mismatches = 0;
+    let conflictsSeen = 0;
+
+    for (let trial = 0; trial < 300; trial++) {
+      const rules: RuleInput[] = Array.from({ length: 2 + Math.floor(rand() * 7) }, (_, i) => {
+        const protocol = pick(protocols);
+        const from = 1 + Math.floor(rand() * 100);
+        return {
+          id: `r${i}`,
+          action: rand() < 0.5 ? "allow" : "deny",
+          protocol,
+          src: pick(cidrs),
+          dst: pick(cidrs),
+          dstPorts: (protocol === "tcp" || protocol === "udp") && rand() < 0.7 ? { from, to: from + Math.floor(rand() * 100) } : null,
+          enabled: rand() > 0.1,
+        };
+      });
+      const p = policyOf(...rules);
+      const engine = detectShadowing(p).map(findingKey).sort();
+      const truth = oracleOrderFindings(p);
+      conflictsSeen += truth.filter((k) => k.startsWith("CONFLICT")).length;
+      if (JSON.stringify(engine) !== JSON.stringify(truth)) {
+        mismatches++;
+        if (mismatches <= 2) console.log(JSON.stringify({ rules: p.rules.map((r) => [r.id, r.action, r.protocol, r.src, r.dst, r.dstPorts && `${r.dstPorts.from}-${r.dstPorts.to}`, r.enabled]), engine, truth }));
+      }
+    }
+
+    expect(conflictsSeen).toBeGreaterThan(50); // the test really exercised conflicts
+    expect(mismatches).toBe(0);
+  }, 60_000);
 });
