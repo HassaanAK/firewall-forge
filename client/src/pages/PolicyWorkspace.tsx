@@ -2,9 +2,13 @@
  * Main operator workflow: edit → analyze → simulate → compare → export.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, download, type Finding, type User } from "../api";
+import { api, ApiError, download, type User } from "../api";
 import { ErrorBox } from "../components/ErrorBox";
+import { FindingsView, type ResultMeta } from "../components/FindingsView";
+import { HistoryPanel } from "../components/HistoryPanel";
 import { RuleEditor } from "../components/RuleEditor";
+import { SimulationView } from "../components/SimulationView";
+import type { AnalysisOutput, Packet, SimulationOutput, StoredResult } from "../results";
 import {
   draftFromJson,
   draftSignature,
@@ -42,6 +46,8 @@ const NEW_POLICY_TEMPLATE: Policy = {
 
 type EditorMode = "table" | "json";
 
+const metaOf = (r: StoredResult): ResultMeta => ({ resultId: r.id, version: r.version, createdAt: r.createdAt, createdBy: r.createdBy });
+
 export function PolicyWorkspace({ user }: { user: User }) {
   const canEdit = user.role !== "viewer";
   const [policies, setPolicies] = useState<PolicySummary[]>([]);
@@ -63,12 +69,15 @@ export function PolicyWorkspace({ user }: { user: User }) {
   const [submitted, setSubmitted] = useState<unknown>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const [analysis, setAnalysis] = useState<{ findings: Finding[]; summary: Record<string, number>; engineVersion: string } | null>(null);
+  // The analysis shown in card 2 is the newest stored one for the open version,
+  // so viewers (who cannot run analyses) still see the current status.
+  const [analysis, setAnalysis] = useState<{ output: AnalysisOutput; meta: ResultMeta } | null>(null);
   const [packet, setPacket] = useState({ protocol: "tcp", src: "10.10.0.5", dst: "10.20.0.10", dstPort: "22" });
-  const [sim, setSim] = useState<any>(null);
+  const [sim, setSim] = useState<{ packet: Packet; output: SimulationOutput; meta: ResultMeta } | null>(null);
   const [cmp, setCmp] = useState<{ from: number; to: number; diff: PolicyDiff } | null>(null);
   const [cmpChoice, setCmpChoice] = useState<{ from?: number; to?: number }>({});
-  const [history, setHistory] = useState<any[]>([]);
+  const [history, setHistory] = useState<StoredResult[]>([]);
+  const [highlight, setHighlight] = useState<{ ruleId: string; seq: number } | null>(null);
 
   const refreshList = useCallback(async () => {
     const r = await api<{ policies: PolicySummary[] }>("GET", "/policies");
@@ -86,23 +95,31 @@ export function PolicyWorkspace({ user }: { user: User }) {
     setFieldErrors({});
   }, []);
 
-  const load = useCallback(async (id: string, v?: number) => {
-    setError(null);
-    setAnalysis(null);
-    setSim(null);
-    setCmp(null);
-    setCmpChoice({});
-    const [p, vs, h] = await Promise.all([
-      api("GET", `/policies/${id}${v ? `?version=${v}` : ""}`),
-      api<{ versions: VersionInfo[] }>("GET", `/policies/${id}/versions`),
-      api<{ results: any[] }>("GET", `/policies/${id}/results`),
-    ]);
-    setSelected(id);
-    setVersion(p.version);
-    setVersions(vs.versions);
-    setHistory(h.results);
-    openInEditor(p.policy);
-  }, [openInEditor]);
+  const fetchHistory = useCallback(async (id: string) => (await api<{ results: StoredResult[] }>("GET", `/policies/${id}/results`)).results, []);
+
+  const load = useCallback(
+    async (id: string, v?: number) => {
+      setError(null);
+      setSim(null);
+      setCmp(null);
+      setCmpChoice({});
+      setHighlight(null);
+      const [p, vs, h] = await Promise.all([
+        api("GET", `/policies/${id}${v ? `?version=${v}` : ""}`),
+        api<{ versions: VersionInfo[] }>("GET", `/policies/${id}/versions`),
+        fetchHistory(id),
+      ]);
+      setSelected(id);
+      setVersion(p.version);
+      setVersions(vs.versions);
+      setHistory(h);
+      // History is newest first: the first analysis of this version is the latest.
+      const latest = h.find((r) => r.kind === "analysis" && r.version === p.version);
+      setAnalysis(latest?.kind === "analysis" ? { output: latest.output, meta: metaOf(latest) } : null);
+      openInEditor(p.policy);
+    },
+    [openInEditor, fetchHistory],
+  );
 
   useEffect(() => {
     refreshList()
@@ -167,23 +184,25 @@ export function PolicyWorkspace({ user }: { user: User }) {
     setMode("json");
   };
 
-  const showTable = () => {
+  /** Switches to the table; returns false (and explains) if the JSON can't be shown as one. */
+  const showTable = (): boolean => {
     let value: unknown;
     try {
       value = JSON.parse(jsonText);
     } catch {
       setJsonError("This is not valid JSON, so it can't be shown as a table. Fix it or save it to see the server's error.");
-      return;
+      return false;
     }
     const r = draftFromJson(value);
     if (!r.ok) {
       setJsonError(`The table can't show this policy: ${r.message} You can still save it from here; the server will validate it.`);
-      return;
+      return false;
     }
     setDraft(r.draft);
     setJsonError("");
     setFieldErrors({});
     setMode("table");
+    return true;
   };
 
   const importFile = (file: File) =>
@@ -265,19 +284,37 @@ export function PolicyWorkspace({ user }: { user: User }) {
     openInEditor(NEW_POLICY_TEMPLATE);
   };
 
+  /** Refreshes history and returns the stored copy of a new result, for its time and author. */
+  const storedCopy = async (resultId: string) => {
+    const h = await fetchHistory(selected!);
+    setHistory(h);
+    return h.find((r) => r.id === resultId);
+  };
+
   const analyze = () =>
     run(async () => {
-      setAnalysis(await api("POST", `/policies/${selected}/analyze?version=${version}`, {}));
-      setHistory((await api("GET", `/policies/${selected}/results`)).results);
+      const r = await api<AnalysisOutput & { resultId: string; version: number }>("POST", `/policies/${selected}/analyze?version=${version}`, {});
+      const stored = await storedCopy(r.resultId);
+      setAnalysis({ output: r, meta: stored ? metaOf(stored) : { resultId: r.resultId, version: r.version } });
     });
 
   const simulate = () =>
     run(async () => {
       const p: Record<string, unknown> = { protocol: packet.protocol, src: packet.src.trim(), dst: packet.dst.trim() };
       if (packet.protocol !== "icmp") p.dstPort = Number(packet.dstPort);
-      setSim(await api("POST", `/policies/${selected}/simulate?version=${version}`, { packet: p }));
-      setHistory((await api("GET", `/policies/${selected}/results`)).results);
+      const r = await api<SimulationOutput & { resultId: string; version: number; packet: Packet }>("POST", `/policies/${selected}/simulate?version=${version}`, {
+        packet: p,
+      });
+      const stored = await storedCopy(r.resultId);
+      setSim({ packet: r.packet, output: r, meta: stored ? metaOf(stored) : { resultId: r.resultId, version: r.version } });
     });
+
+  /** Shows a rule from a finding or trace in the table editor. */
+  const showRule = (ruleId: string) => {
+    // showTable stays in JSON mode (with a message) if the text can't be shown as a table.
+    if (mode === "json" && !showTable()) return;
+    setHighlight((h) => ({ ruleId, seq: (h?.seq ?? 0) + 1 }));
+  };
 
   const compare = (from: number, to: number) =>
     run(async () => {
@@ -375,7 +412,7 @@ export function PolicyWorkspace({ user }: { user: User }) {
           </div>
 
           {mode === "table" ? (
-            <RuleEditor draft={draft} onChange={editDraft} readOnly={!canEdit} errors={fieldErrors} />
+            <RuleEditor draft={draft} onChange={editDraft} readOnly={!canEdit} errors={fieldErrors} highlight={highlight} />
           ) : (
             <>
               {jsonError && (
@@ -421,45 +458,10 @@ export function PolicyWorkspace({ user }: { user: User }) {
                 <h2>2 · Shadow / conflict detection & least-privilege hints</h2>
                 {canEdit && <button onClick={analyze}>Analyze v{version}</button>}
               </div>
-              {analysis && (
-                <>
-                  <p className="muted">
-                    {(["critical", "high", "medium", "low"] as const).map((s) => `${analysis.summary[s]} ${s}`).join(" · ")} — engine {analysis.engineVersion}
-                  </p>
-                  {analysis.findings.length === 0 ? (
-                    <p>✅ No findings.</p>
-                  ) : (
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Severity</th>
-                          <th>Code</th>
-                          <th>Rule</th>
-                          <th>Evidence</th>
-                          <th>Recommended action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {analysis.findings.map((f, i) => (
-                          <tr key={i}>
-                            <td>
-                              <span className={`sev ${f.severity}`}>{f.severity}</span>
-                            </td>
-                            <td>
-                              <code>{f.code}</code>
-                            </td>
-                            <td>
-                              {f.ruleId}
-                              {f.relatedRuleId && <span className="muted"> ↔ {(f.relatedRuleIds ?? [f.relatedRuleId]).join(", ")}</span>}
-                            </td>
-                            <td>{f.message}</td>
-                            <td>{f.recommendation}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </>
+              {analysis ? (
+                <FindingsView key={analysis.meta.resultId} output={analysis.output} meta={analysis.meta} onShowRule={showRule} />
+              ) : (
+                <p className="muted">{canEdit ? `v${version} has not been analyzed yet.` : `No analysis of v${version} yet. An operator can run one.`}</p>
               )}
             </div>
 
@@ -468,7 +470,7 @@ export function PolicyWorkspace({ user }: { user: User }) {
               <h2>3 · Packet simulator</h2>
               {canEdit ? (
                 <div className="row wrap">
-                  <select value={packet.protocol} onChange={(e) => setPacket({ ...packet, protocol: e.target.value })}>
+                  <select aria-label="Protocol" value={packet.protocol} onChange={(e) => setPacket({ ...packet, protocol: e.target.value })}>
                     <option>tcp</option>
                     <option>udp</option>
                     <option>icmp</option>
@@ -483,19 +485,7 @@ export function PolicyWorkspace({ user }: { user: User }) {
               ) : (
                 <p className="muted">Operators can run simulations.</p>
               )}
-              {sim && (
-                <>
-                  <p className={`decision ${sim.decision}`}>{sim.decision.toUpperCase()}</p>
-                  <p>{sim.explanation}</p>
-                  <ol className="trace">
-                    {sim.trace.map((t: any) => (
-                      <li key={t.ruleId} className={t.matched ? "hit" : ""}>
-                        <code>{t.ruleId}</code> — {t.reason}
-                      </li>
-                    ))}
-                  </ol>
-                </>
-              )}
+              {sim && <SimulationView packet={sim.packet} output={sim.output} meta={sim.meta} onShowRule={sim.meta.version === version ? showRule : undefined} />}
             </div>
 
             {/* FR-5 */}
@@ -538,37 +528,8 @@ export function PolicyWorkspace({ user }: { user: User }) {
             )}
 
             <div className="card">
-              <h2>History</h2>
-              {history.length === 0 ? (
-                <p className="muted">No analyses or simulations yet.</p>
-              ) : (
-                <table>
-                  <thead>
-                    <tr>
-                      <th>When</th>
-                      <th>Who</th>
-                      <th>Kind</th>
-                      <th>Version</th>
-                      <th>Result</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {history.map((h) => (
-                      <tr key={h.id}>
-                        <td>{h.createdAt}</td>
-                        <td>{h.createdBy}</td>
-                        <td>{h.kind}</td>
-                        <td>v{h.version}</td>
-                        <td>
-                          {h.kind === "simulation"
-                            ? `${h.input.protocol} ${h.input.src} → ${h.input.dst}${h.input.dstPort ? ":" + h.input.dstPort : ""} = ${h.output.decision}`
-                            : `${h.output.findings.length} findings`}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+              <h2>History & result comparison</h2>
+              <HistoryPanel key={selected} results={history} currentVersion={version} onShowRule={showRule} />
             </div>
           </>
         )}

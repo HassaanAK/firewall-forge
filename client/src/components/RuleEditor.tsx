@@ -4,7 +4,7 @@
  * Field errors come from the server (mapped by mapServerErrors) or from the few
  * checks the table needs to build a request at all.
  */
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import {
   duplicateRule,
   newRule,
@@ -24,6 +24,8 @@ interface Props {
   onChange: (next: PolicyDraft, touched: string[]) => void;
   readOnly: boolean;
   errors: FieldErrors;
+  /** Rule to scroll to and highlight, e.g. from a finding. `seq` re-triggers the scroll for the same rule. */
+  highlight?: { ruleId: string; seq: number } | null;
 }
 
 const errId = (key: string) => `err-${key.replace(/[^A-Za-z0-9_-]/g, "-")}`;
@@ -49,7 +51,17 @@ function Cell({ label, children, className }: { label: string; children: ReactNo
   );
 }
 
-export function RuleEditor({ draft, onChange, readOnly, errors }: Props) {
+export function RuleEditor({ draft, onChange, readOnly, errors, highlight }: Props) {
+  const tableRef = useRef<HTMLTableElement>(null);
+
+  useEffect(() => {
+    if (!highlight) return;
+    const row = tableRef.current?.querySelector<HTMLTableRowElement>(`tr[data-rule-id="${CSS.escape(highlight.ruleId)}"]`);
+    if (!row) return;
+    row.scrollIntoView({ block: "center", behavior: "smooth" });
+    row.focus({ preventScroll: true });
+  }, [highlight]);
+
   const setRule = (key: number, patch: Partial<RuleDraft>) => {
     const touched = Object.keys(patch).map((f) => `${key}.${f}`);
     // Ports only exist for tcp/udp; clear them when switching away so nothing hidden is sent.
@@ -134,7 +146,7 @@ export function RuleEditor({ draft, onChange, readOnly, errors }: Props) {
         </p>
       )}
 
-      <table className="rules-table">
+      <table className="rules-table" ref={tableRef}>
         <caption className="sr-only">Rules in evaluation order. The first rule that matches a packet decides.</caption>
         <thead>
           <tr>
@@ -164,7 +176,12 @@ export function RuleEditor({ draft, onChange, readOnly, errors }: Props) {
             </tr>
           )}
           {draft.rules.map((r, i) => (
-            <tr key={r.key} className={r.enabled ? undefined : "disabled"} data-rule-id={r.id}>
+            <tr
+              key={r.key}
+              className={[r.enabled ? "" : "disabled", highlight?.ruleId === r.id ? "highlight" : ""].join(" ").trim() || undefined}
+              data-rule-id={r.id}
+              tabIndex={highlight?.ruleId === r.id ? -1 : undefined}
+            >
               <Cell label="#" className="num">
                 {i + 1}
               </Cell>
