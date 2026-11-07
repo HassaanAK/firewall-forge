@@ -1,6 +1,6 @@
 # Test plan
 
-Run everything with `npm test`. Each test name starts with its case id so results can be quoted directly.
+Run everything with `npm test` (server and client suites). Each test name starts with its case id so results can be quoted directly.
 Acceptance gate: ≥ 80 % of automated tests passing, zero open critical authz / injection / secret / file-handling defects.
 
 ## Mandatory cases
@@ -15,6 +15,7 @@ Acceptance gate: ≥ 80 % of automated tests passing, zero open critical authz /
 | Labelled set | Engine accuracy per finding code | 18 policies in `fixtures/labelled/` with hand-written labels (order labels checked by the oracle) | every label found, nothing extra: 0 false positives, 0 false negatives; table printed by the test | `server/tests/labelled-set.test.ts` |
 | T4 | IPv4 edge cases | 0.0.0.0, 255.255.255.255, 256.x, leading zeros, /0, /32, /33, host bits set, range boundary | accepted/rejected as listed; boundary address matches, next doesn't | `engine.test.ts` |
 | T5 | Regression suite | both fixtures + diff + export | sample has 0 critical; every seeded mistake found; diff exact; export hash stable | `engine.test.ts` |
+| FR-1 editor (client) | Table editor conversions | ports text (`443`, `8000-8080`, `any`, invalid), table ↔ JSON round trip, export re-import, server error paths | rows round-trip unchanged; bad ports/empty addresses caught before sending; JSON the table can't show is explained, not altered; server errors land on the submitted row | `client/src/policy.test.ts` |
 | T-final | Malformed/oversized, unauthorized, repeated submission, safe failure, restart | API calls | 400/413/401/403/429 with stable codes, no stack traces; duplicate version or policy not created; rejected requests audited without their values; data survives reopen | `server/tests/api.test.ts` |
 
 ## Results log (fill in for the report)

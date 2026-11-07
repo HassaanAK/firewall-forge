@@ -71,3 +71,58 @@ th, td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var
 .decision.deny { color: var(--bad); }
 .trace li.hit { font-weight: 600; }
 pre.code { background: var(--bg); padding: 0.75rem; border-radius: 6px; overflow-x: auto; }
+
+/* ---- shared helpers ---- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.grow { flex: 1; }
+.badge { display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 12px; font-weight: 600; background: #fff3bf; color: #5c3c00; vertical-align: middle; }
+.warn { border: 1px solid #e67700; border-radius: 6px; padding: 0.4rem 0.75rem; margin: 0.5rem 0; color: var(--text); background: color-mix(in srgb, #e67700 10%, transparent); }
+select { max-width: 100%; text-overflow: ellipsis; }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+button:disabled:hover { border-color: var(--border); }
+[aria-invalid="true"] { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+.field-error { display: block; color: var(--bad); font-size: 12px; margin-top: 0.15rem; }
+
+.segmented { display: inline-flex; }
+.segmented button { border-radius: 0; }
+.segmented button:first-child { border-radius: 6px 0 0 6px; }
+.segmented button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
+.segmented button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* ---- FR-1 table rule editor ---- */
+.policy-meta { align-items: flex-start; margin: 0.5rem 0; }
+.policy-meta label { min-width: 220px; }
+.rules-table { margin: 0.5rem 0; }
+.rules-table th { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.rules-table td { padding: 0.25rem 0.3rem; }
+.rules-table td input:not([type="checkbox"]), .rules-table td select { width: 100%; padding: 0.3rem 0.4rem; }
+.rules-table td[data-label="ID"] { min-width: 70px; }
+.rules-table td[data-label="Action"] { min-width: 88px; }
+.rules-table td[data-label="Protocol"] { min-width: 80px; }
+.rules-table td[data-label="Name"] { min-width: 150px; }
+.rules-table td[data-label="Source"], .rules-table td[data-label="Destination"] { min-width: 140px; }
+.rules-table td[data-label="Dst ports"] { min-width: 90px; }
+.rules-table td[data-label="Comment"] { min-width: 120px; }
+.rules-table td.num { color: var(--muted); font-variant-numeric: tabular-nums; }
+.rules-table tr.disabled td:not(.row-actions):not([data-label="On"]) { opacity: 0.5; }
+.rules-table tr.highlight td { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.row-actions { white-space: nowrap; }
+button.icon { padding: 0.15rem 0.45rem; line-height: 1.2; }
+button.icon.danger:hover { border-color: var(--bad); color: var(--bad); }
+.pill, .pill-select { font-weight: 600; }
+.pill.allow, .pill-select.allow { color: var(--ok); }
+.pill.deny, .pill-select.deny { color: var(--bad); }
+
+/* Narrow screens: each rule becomes a stacked card with labelled fields. */
+@media (max-width: 900px) {
+  .rules-table thead { display: none; }
+  .rules-table, .rules-table tbody, .rules-table tr, .rules-table td { display: block; width: 100%; }
+  .rules-table tr { border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem; margin-bottom: 0.6rem; }
+  .rules-table td { border: none; display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.5rem; align-items: center; min-width: 0 !important; }
+  .rules-table td::before { content: attr(data-label); font-size: 12px; color: var(--muted); }
+  .rules-table td .field-error { grid-column: 2; }
+  .rules-table td.row-actions { display: flex; gap: 0.35rem; align-items: center; }
+  .rules-table td.row-actions::before { width: 7.5rem; flex: none; }
+  .rules-table td[colspan]::before { content: none; }
+  .rules-table td[colspan] { display: block; }
+}

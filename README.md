@@ -19,7 +19,7 @@ npm run seed                # creates admin / operator / viewer and prints their
 npm run dev                 # API on :4000, UI on http://localhost:5173
 ```
 
-Run tests: `npm test` · Type-check: `npm run typecheck` · Single-port build: `npm run build && npm start -w server` → http://127.0.0.1:4000
+Run tests: `npm test` (server + client) · Type-check: `npm run typecheck` · Single-port build: `npm run build && npm start -w server` → http://127.0.0.1:4000
 
 ## Functional requirements → code
 
@@ -83,7 +83,7 @@ All checks are enforced on the server (`server/src/api/middleware.ts`); the UI o
 
 ## Roadmap
 
-- [ ] Table-based rule editor (replace JSON textarea) — Member C
+- [x] Table-based rule editor (replace JSON textarea), JSON tab and .json import — Member C
 - [x] Union-based shadow detection (rule covered by several earlier rules together) — Member B
 - [ ] Measurement script: coverage, false positives/negatives, decision latency — Members B/D
 - [ ] User management UI for admins — Member A
