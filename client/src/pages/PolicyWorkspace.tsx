@@ -1,9 +1,22 @@
 /**
  * Main operator workflow: edit → analyze → simulate → compare → export.
- * TODO(team): replace the JSON textarea with a proper table-based rule editor.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, download, type Finding, type User } from "../api";
+import { ErrorBox } from "../components/ErrorBox";
+import { RuleEditor } from "../components/RuleEditor";
+import {
+  draftFromJson,
+  draftSignature,
+  fromDraft,
+  mapServerErrors,
+  MAX_IMPORT_BYTES,
+  toDraft,
+  unwrapImport,
+  type FieldErrors,
+  type Policy,
+  type PolicyDraft,
+} from "../policy";
 import { DiffView, type PolicyDiff } from "./DiffView";
 
 interface PolicySummary {
@@ -19,7 +32,7 @@ interface VersionInfo {
   createdBy: string;
 }
 
-const NEW_POLICY_TEMPLATE = {
+const NEW_POLICY_TEMPLATE: Policy = {
   name: "New policy",
   defaultAction: "deny",
   rules: [
@@ -27,24 +40,7 @@ const NEW_POLICY_TEMPLATE = {
   ],
 };
 
-function ErrorBox({ error }: { error: unknown }) {
-  if (!error) return null;
-  const e = error as ApiError;
-  return (
-    <div className="error" role="alert">
-      <strong>{e.code ?? "Error"}:</strong> {e.message}
-      {e.details && (
-        <ul>
-          {e.details.map((d, i) => (
-            <li key={i}>
-              <code>{d.path || "(root)"}</code> — {d.message}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
+type EditorMode = "table" | "json";
 
 export function PolicyWorkspace({ user }: { user: User }) {
   const canEdit = user.role !== "viewer";
@@ -52,10 +48,20 @@ export function PolicyWorkspace({ user }: { user: User }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [versions, setVersions] = useState<VersionInfo[]>([]);
   const [version, setVersion] = useState<number | null>(null);
-  const [text, setText] = useState("");
   const [comment, setComment] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState("");
+
+  // Editor: the table works on `draft`, the JSON tab on `jsonText`. `baseline` is
+  // the loaded policy's signature, so we can tell whether there are unsaved edits.
+  const [mode, setMode] = useState<EditorMode>("table");
+  const [draft, setDraft] = useState<PolicyDraft>(() => toDraft(NEW_POLICY_TEMPLATE));
+  const [jsonText, setJsonText] = useState("");
+  const [jsonError, setJsonError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [baseline, setBaseline] = useState(() => draftSignature(toDraft(NEW_POLICY_TEMPLATE)));
+  const [submitted, setSubmitted] = useState<unknown>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const [analysis, setAnalysis] = useState<{ findings: Finding[]; summary: Record<string, number>; engineVersion: string } | null>(null);
   const [packet, setPacket] = useState({ protocol: "tcp", src: "10.10.0.5", dst: "10.20.0.10", dstPort: "22" });
@@ -68,6 +74,16 @@ export function PolicyWorkspace({ user }: { user: User }) {
     const r = await api<{ policies: PolicySummary[] }>("GET", "/policies");
     setPolicies(r.policies);
     return r.policies;
+  }, []);
+
+  /** Puts a policy into both editor views and marks it as the unmodified baseline. */
+  const openInEditor = useCallback((policy: Policy) => {
+    const d = toDraft(policy);
+    setDraft(d);
+    setBaseline(draftSignature(d));
+    setJsonText(JSON.stringify(policy, null, 2));
+    setJsonError("");
+    setFieldErrors({});
   }, []);
 
   const load = useCallback(async (id: string, v?: number) => {
@@ -85,8 +101,8 @@ export function PolicyWorkspace({ user }: { user: User }) {
     setVersion(p.version);
     setVersions(vs.versions);
     setHistory(h.results);
-    setText(JSON.stringify(p.policy, null, 2));
-  }, []);
+    openInEditor(p.policy);
+  }, [openInEditor]);
 
   useEffect(() => {
     refreshList()
@@ -104,30 +120,150 @@ export function PolicyWorkspace({ user }: { user: User }) {
     }
   };
 
-  const parseEditor = () => {
+  // ---- editor state helpers ----
+
+  const dirty = (() => {
+    if (mode === "table") return draftSignature(draft) !== baseline;
     try {
-      return JSON.parse(text);
+      const r = draftFromJson(JSON.parse(jsonText));
+      return !r.ok || draftSignature(r.draft) !== baseline;
     } catch {
-      throw new ApiError(400, "INVALID_JSON", "The editor does not contain valid JSON");
+      return true;
+    }
+  })();
+
+  // Warn before closing the tab with unsaved edits.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  /** Asks before throwing away unsaved edits. */
+  const confirmDiscard = () => !dirty || window.confirm("The editor has unsaved changes. Discard them?");
+
+  const editDraft = (next: PolicyDraft, touched: string[]) => {
+    setDraft(next);
+    if (touched.some((k) => k in fieldErrors)) {
+      setFieldErrors((prev) => {
+        const copy = { ...prev };
+        for (const k of touched) delete copy[k];
+        return copy;
+      });
     }
   };
 
+  const showJson = () => {
+    const r = fromDraft(draft);
+    if (!r.ok) {
+      setFieldErrors(r.errors);
+      setError(new ApiError(400, "CHECK_FIELDS", "Fix the highlighted fields before switching to JSON"));
+      return;
+    }
+    setError(null);
+    setJsonText(JSON.stringify(r.policy, null, 2));
+    setJsonError("");
+    setMode("json");
+  };
+
+  const showTable = () => {
+    let value: unknown;
+    try {
+      value = JSON.parse(jsonText);
+    } catch {
+      setJsonError("This is not valid JSON, so it can't be shown as a table. Fix it or save it to see the server's error.");
+      return;
+    }
+    const r = draftFromJson(value);
+    if (!r.ok) {
+      setJsonError(`The table can't show this policy: ${r.message} You can still save it from here; the server will validate it.`);
+      return;
+    }
+    setDraft(r.draft);
+    setJsonError("");
+    setFieldErrors({});
+    setMode("table");
+  };
+
+  const importFile = (file: File) =>
+    run(async () => {
+      // Quick checks for a helpful message; the server validates type, size and content again on save.
+      if (!/\.json$/i.test(file.name) && file.type !== "application/json") throw new ApiError(415, "UNSUPPORTED_FILE", "Choose a .json file");
+      if (file.size > MAX_IMPORT_BYTES) throw new ApiError(413, "FILE_TOO_LARGE", `The file is larger than ${MAX_IMPORT_BYTES / 1024} KB`);
+      let value: unknown;
+      try {
+        value = unwrapImport(JSON.parse(await file.text()));
+      } catch {
+        throw new ApiError(400, "INVALID_JSON", "The file is not valid JSON");
+      }
+      const r = draftFromJson(value);
+      setJsonText(JSON.stringify(value, null, 2));
+      setFieldErrors({});
+      if (r.ok) {
+        setDraft(r.draft);
+        setJsonError("");
+        setMode("table");
+      } else {
+        setJsonError(`Opened in the JSON tab because the table can't show it: ${r.message}`);
+        setMode("json");
+      }
+      setNotice(`Imported ${file.name}. Nothing is stored until you ${selected ? "save a new version" : "create the policy"}, and the server validates it then.`);
+    });
+
   const save = () =>
     run(async () => {
-      const body = { policy: parseEditor(), comment: comment || undefined };
-      if (!selected) {
-        const r = await api("POST", "/policies", body);
-        await refreshList();
-        await load(r.policyId);
-        setNotice(r.unchanged ? `An identical policy already exists, so it was opened instead (version ${r.version}).` : "Policy created (version 1).");
+      let policy: unknown;
+      const sentDraft = mode === "table" ? draft : null;
+      if (sentDraft) {
+        const r = fromDraft(sentDraft);
+        if (!r.ok) {
+          setFieldErrors(r.errors);
+          throw new ApiError(400, "CHECK_FIELDS", "Fix the highlighted fields before saving");
+        }
+        policy = r.policy;
       } else {
-        const r = await api("POST", `/policies/${selected}/versions`, body);
-        await refreshList();
-        await load(selected);
-        setNotice(r.unchanged ? `No changes — still version ${r.version}.` : `Saved as version ${r.version}.`);
+        try {
+          policy = JSON.parse(jsonText);
+        } catch {
+          throw new ApiError(400, "INVALID_JSON", "The editor does not contain valid JSON");
+        }
+      }
+      setSubmitted(policy);
+      const body = { policy, comment: comment || undefined };
+      try {
+        if (!selected) {
+          const r = await api("POST", "/policies", body);
+          await refreshList();
+          await load(r.policyId);
+          setNotice(r.unchanged ? `An identical policy already exists, so it was opened instead (version ${r.version}).` : "Policy created (version 1).");
+        } else {
+          const r = await api("POST", `/policies/${selected}/versions`, body);
+          await refreshList();
+          await load(selected);
+          setNotice(r.unchanged ? `No changes — still version ${r.version}.` : `Saved as version ${r.version}.`);
+        }
+      } catch (e) {
+        // Put the server's field errors on the rows that were sent.
+        if (e instanceof ApiError && sentDraft) setFieldErrors(mapServerErrors(e.details, sentDraft));
+        throw e;
       }
       setComment("");
     });
+
+  const startNewPolicy = () => {
+    if (!confirmDiscard()) return;
+    setError(null);
+    setNotice("");
+    setSelected(null);
+    setVersions([]);
+    setVersion(null);
+    setAnalysis(null);
+    setSim(null);
+    setCmp(null);
+    setHistory([]);
+    openInEditor(NEW_POLICY_TEMPLATE);
+  };
 
   const analyze = () =>
     run(async () => {
@@ -165,39 +301,43 @@ export function PolicyWorkspace({ user }: { user: User }) {
         <ul className="list">
           {policies.map((p) => (
             <li key={p.id}>
-              <button className={p.id === selected ? "link active" : "link"} onClick={() => run(() => load(p.id))}>
+              <button
+                className={p.id === selected ? "link active" : "link"}
+                aria-current={p.id === selected ? "true" : undefined}
+                onClick={() => confirmDiscard() && run(() => load(p.id))}
+              >
                 {p.name} <span className="muted">v{p.latestVersion}</span>
               </button>
             </li>
           ))}
         </ul>
-        {canEdit && (
-          <button
-            onClick={() => {
-              setSelected(null);
-              setVersions([]);
-              setVersion(null);
-              setAnalysis(null);
-              setSim(null);
-              setHistory([]);
-              setText(JSON.stringify(NEW_POLICY_TEMPLATE, null, 2));
-            }}
-          >
-            + New policy
-          </button>
-        )}
+        {canEdit && <button onClick={startNewPolicy}>+ New policy</button>}
       </aside>
 
       <section className="stack">
-        <ErrorBox error={error} />
-        {notice && <div className="notice">{notice}</div>}
+        <ErrorBox error={error} policy={submitted as Policy | undefined} />
+        {notice && (
+          <div className="notice" role="status">
+            {notice}
+          </div>
+        )}
 
         {/* FR-1 Rule editor */}
         <div className="card">
-          <div className="row">
-            <h2>1 · Rule editor</h2>
+          <div className="row wrap">
+            <h2 className="grow">
+              1 · Rule editor {selected ? <span className="muted">· editing v{version}</span> : <span className="muted">· new policy</span>}
+              {dirty && canEdit && <span className="badge">Unsaved changes</span>}
+            </h2>
             {versions.length > 0 && (
-              <select value={version ?? ""} onChange={(e) => run(() => load(selected!, Number(e.target.value)))}>
+              <select
+                aria-label="Version to open"
+                value={version ?? ""}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  if (confirmDiscard()) run(() => load(selected!, v));
+                }}
+              >
                 {versions.map((v) => (
                   <option key={v.version} value={v.version}>
                     v{v.version} · {v.createdBy} · {v.createdAt}
@@ -206,11 +346,61 @@ export function PolicyWorkspace({ user }: { user: User }) {
                 ))}
               </select>
             )}
+            <div className="segmented" role="group" aria-label="Editor view">
+              <button type="button" aria-pressed={mode === "table"} onClick={() => mode !== "table" && showTable()}>
+                Table
+              </button>
+              <button type="button" aria-pressed={mode === "json"} onClick={() => mode !== "json" && showJson()}>
+                JSON
+              </button>
+            </div>
+            {canEdit && (
+              <>
+                <button type="button" onClick={() => confirmDiscard() && fileInput.current?.click()}>
+                  Import .json
+                </button>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept=".json,application/json"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = ""; // allow re-importing the same file
+                    if (f) importFile(f);
+                  }}
+                />
+              </>
+            )}
           </div>
-          <textarea className="code" value={text} onChange={(e) => setText(e.target.value)} readOnly={!canEdit} rows={18} spellCheck={false} />
+
+          {mode === "table" ? (
+            <RuleEditor draft={draft} onChange={editDraft} readOnly={!canEdit} errors={fieldErrors} />
+          ) : (
+            <>
+              {jsonError && (
+                <p className="warn" role="alert">
+                  {jsonError}
+                </p>
+              )}
+              <textarea
+                className="code"
+                aria-label="Policy JSON"
+                value={jsonText}
+                onChange={(e) => {
+                  setJsonText(e.target.value);
+                  setJsonError("");
+                }}
+                readOnly={!canEdit}
+                rows={18}
+                spellCheck={false}
+              />
+            </>
+          )}
+
           {canEdit && (
             <div className="row">
-              <input placeholder="Change comment (optional)" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={200} />
+              <input aria-label="Change comment" placeholder="Change comment (optional)" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={200} />
               <button className="primary" onClick={save}>
                 {selected ? "Save new version" : "Create policy"}
               </button>
@@ -220,6 +410,11 @@ export function PolicyWorkspace({ user }: { user: User }) {
 
         {selected && (
           <>
+            {dirty && canEdit && (
+              <p className="warn" role="note">
+                Analysis, simulation, comparison and export use the saved v{version}. Save your edits to include them.
+              </p>
+            )}
             {/* FR-2 + FR-3 */}
             <div className="card">
               <div className="row">
