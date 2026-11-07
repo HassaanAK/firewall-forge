@@ -30,7 +30,7 @@ Run tests: `npm test` (server + client) · Type-check: `npm run typecheck` · Si
 | FR-3 | Least-privilege hints | `server/src/engine/hints.ts` | `POST /api/policies/:id/analyze` |
 | FR-4 | Packet simulator (first match + trace) | `server/src/engine/simulate.ts` | `POST /api/policies/:id/simulate` |
 | FR-5 | Version comparison | `server/src/engine/diff.ts` | `GET /api/policies/:id/diff?from=&to=` |
-| FR-6 | Policy export (JSON, iptables-style, SHA-256) | `server/src/engine/export.ts` | `GET /api/policies/:id/export?format=` |
+| FR-6 | Policy export (JSON, iptables-style, SHA-256) and sanitized HTML report | `server/src/engine/export.ts`, `server/src/report/report.ts` | `GET /api/policies/:id/export?format=`, `GET /api/policies/:id/report` |
 
 ## Repository layout
 
@@ -40,8 +40,9 @@ firewall-forge/
 ├── server/
 │   ├── src/api/            # (2) routes, auth, authorization, CSRF, safe errors
 │   ├── src/engine/         # (3) security engine — pure, independently testable functions
+│   ├── src/report/         # sanitized HTML report renderer (pure function)
 │   ├── src/repo/           # (4) SQLite repository + append-only audit log
-│   └── tests/              # engine (T1–T5) and API (T-final) tests
+│   └── tests/              # engine (T1–T5), API (T-final) and report (FR-6.R*) tests
 ├── fixtures/               # (5) safe sample inputs, incl. seeded-mistake policy
 ├── docs/                   # architecture, threat model, test plan, API, guides
 └── .github/                # CI workflow, PR and issue templates
@@ -87,5 +88,5 @@ All checks are enforced on the server (`server/src/api/middleware.ts`); the UI o
 - [x] Union-based shadow detection (rule covered by several earlier rules together) — Member B
 - [ ] Measurement script: coverage, false positives/negatives, decision latency — Members B/D
 - [ ] User management UI for admins — Member A
-- [ ] Sanitized PDF/HTML report export — Member C
+- [x] Sanitized HTML report export (print to PDF from the browser) — Member C
 - [ ] User guide, admin guide, limitations & ethics statement — everyone
