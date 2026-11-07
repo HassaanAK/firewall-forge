@@ -327,6 +327,12 @@ export function PolicyWorkspace({ user }: { user: User }) {
       setNotice(`Exported. SHA-256: ${hash}`);
     });
 
+  const downloadReport = () =>
+    run(async () => {
+      const hash = await download(`/policies/${selected}/report?version=${version}`);
+      setNotice(`Report downloaded for v${version}. SHA-256: ${hash}`);
+    });
+
   // Default to the two newest versions until the user picks others.
   const compareFrom = cmpChoice.from ?? versions[1]?.version;
   const compareTo = cmpChoice.to ?? versions[0]?.version;
@@ -519,11 +525,19 @@ export function PolicyWorkspace({ user }: { user: User }) {
             {/* FR-6 */}
             {canEdit && (
               <div className="card">
-                <h2>5 · Policy export</h2>
-                <div className="row">
+                <h2>5 · Policy export & report</h2>
+                <div className="row wrap">
                   <button onClick={() => exportAs("json")}>Export JSON</button>
                   <button onClick={() => exportAs("iptables")}>Export iptables-style</button>
+                  <button className="primary" onClick={downloadReport}>
+                    Download report (HTML)
+                  </button>
                 </div>
+                <p className="muted small">
+                  Exports and reports are for v{version} and are recorded in the audit log with their SHA-256. The report is sanitized: it includes the
+                  analysis, rules, recent simulations and version history, but no usernames or IP addresses of users. Open it in a browser and use
+                  Print → Save as PDF for a PDF copy.
+                </p>
               </div>
             )}
 

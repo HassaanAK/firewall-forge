@@ -12,7 +12,10 @@ import {
   parsePacket,
   simulatePacket,
   type HintThresholds,
+  type Packet,
+  type SimulationResult,
 } from "../../engine/index.js";
+import { renderReport, REPORT_MAX_SIMULATIONS } from "../../report/report.js";
 import { recordAudit } from "../../repo/audit.js";
 import type { DB } from "../../repo/db.js";
 import {
@@ -31,6 +34,10 @@ import { currentUser, requireRole, sensitiveActionLimiter } from "../middleware.
 const idParam = z.string().uuid();
 const versionQuery = z.coerce.number().int().positive().optional();
 const submitSchema = z.object({ policy: z.unknown(), comment: z.string().max(200).optional() }).strict();
+
+/** Row shapes returned by the repository's listing queries (used by the report). */
+type ResultRow = { kind: "analysis" | "simulation"; version: number; createdAt: string; input: unknown; output: unknown };
+type VersionRow = { version: number; createdAt: string; comment: string | null; sha256: string };
 
 export function policyRoutes(db: DB): Router {
   const r = Router();
@@ -125,6 +132,40 @@ export function policyRoutes(db: DB): Router {
     const format = z.enum(["json", "iptables"]).default("json").parse(req.query.format);
     const out = exportPolicy(v.policy, format, { version: v.version });
     audit(req, res, "policy.export", v.policyId, { version: v.version, format, sha256: out.sha256 });
+    res
+      .type(out.contentType)
+      .setHeader("Content-Disposition", `attachment; filename="${out.filename}"`)
+      .setHeader("X-Content-SHA256", out.sha256)
+      .send(out.body);
+  });
+
+  // ---- FR-6 sanitized report (operator+) ----
+  // Fields are copied one by one so usernames and other personal data never reach the renderer.
+  r.get("/:id/report", ...sensitive, (req, res) => {
+    const v = loadVersion(req);
+    const thresholds = getSetting<HintThresholds>(db, "hintThresholds", DEFAULT_HINT_THRESHOLDS);
+    const analysis = analyzePolicy(v.policy, thresholds);
+    const simulations = (listResults(db, v.policyId, 500) as unknown as ResultRow[])
+      .filter((x) => x.kind === "simulation" && x.version === v.version)
+      .slice(0, REPORT_MAX_SIMULATIONS)
+      .map((x) => ({ createdAt: x.createdAt, input: x.input as Packet, output: x.output as SimulationResult }));
+    const versions = (listVersions(db, v.policyId) as VersionRow[]).map((x) => ({
+      version: x.version,
+      createdAt: x.createdAt,
+      comment: x.comment,
+      sha256: x.sha256,
+    }));
+    const out = renderReport({
+      policy: v.policy,
+      version: v.version,
+      versionSha256: v.sha256,
+      versionCreatedAt: v.createdAt,
+      versions,
+      analysis,
+      simulations,
+      generatedAt: new Date().toISOString(),
+    });
+    audit(req, res, "policy.report", v.policyId, { version: v.version, format: "html", sha256: out.sha256, summary: analysis.summary });
     res
       .type(out.contentType)
       .setHeader("Content-Disposition", `attachment; filename="${out.filename}"`)
