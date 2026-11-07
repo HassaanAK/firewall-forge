@@ -37,15 +37,20 @@ export const setCsrf = (t: string) => {
 };
 
 export async function api<T = any>(method: string, path: string, body?: unknown): Promise<T> {
+  // State-changing requests always carry a JSON body. A browser sends
+  // "Content-Length: 0" with no Content-Type for an empty POST, and the server's
+  // JSON-only check rejects that with 415. That made Sign out fail silently and
+  // left the session valid on the server.
+  const payload = body === undefined && method !== "GET" ? {} : body;
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (payload !== undefined) headers["Content-Type"] = "application/json";
   if (method !== "GET") headers["x-csrf-token"] = csrfToken;
 
   const res = await fetch(`/api${path}`, {
     method,
     headers,
     credentials: "same-origin",
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: payload === undefined ? undefined : JSON.stringify(payload),
   });
   if (res.status === 204) return undefined as T;
 
