@@ -77,11 +77,21 @@ describe("GET /api/policies/:id/report", () => {
     expect(details.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it("denies a viewer and logs the attempt (operator+ only)", async () => {
+  it("requires authentication", async () => {
+    const res = await request(app).get(`/api/policies/${policyId}/report`);
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe("UNAUTHENTICATED");
+  });
+
+  it("denies a viewer, logs the attempt, and leaks no policy contents (operator+ only)", async () => {
     const viewer = await login(app, "viewer");
     const res = await request(app).get(`/api/policies/${policyId}/report`).set("Cookie", viewer.cookie);
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe("FORBIDDEN");
+    // A denial must not reveal the protected policy or its rule names.
+    const bodyText = JSON.stringify(res.body);
+    expect(bodyText).not.toContain("Report API policy");
+    expect(bodyText).not.toContain("<script>");
     expect(db.prepare("SELECT * FROM audit_events WHERE action='authz.deny'").get()).toBeTruthy();
   });
 
