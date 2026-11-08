@@ -3,7 +3,7 @@
 All endpoints are under `/api`. Bodies are JSON. State-changing requests need the `X-CSRF-Token` header returned by login.
 
 Errors always look like `{ "error": { "code": "VALIDATION_FAILED", "message": "...", "details": [...] } }`.
-Saving, analyzing, simulating, exporting and changing settings are limited per user (`SENSITIVE_ACTIONS_PER_MINUTE`, default 60); login is limited per IP.
+Saving, analyzing, simulating, exporting, reporting and changing settings are limited per user (`SENSITIVE_ACTIONS_PER_MINUTE`, default 60); login is limited per IP.
 
 Codes: `VALIDATION_FAILED` 400 · `UNAUTHENTICATED` 401 · `FORBIDDEN` / `CSRF_FAILED` 403 · `NOT_FOUND` 404 · `PAYLOAD_TOO_LARGE` 413 · `UNSUPPORTED_MEDIA_TYPE` 415 · `RATE_LIMITED` 429 · `INTERNAL` 500.
 
@@ -22,7 +22,34 @@ Codes: `VALIDATION_FAILED` 400 · `UNAUTHENTICATED` 401 · `FORBIDDEN` / `CSRF_F
 | POST | `/policies/:id/simulate?version=` | operator | `{packet:{protocol,src,dst,dstPort?}}` → decision + trace |
 | GET | `/policies/:id/diff?from=&to=` | viewer | FR-5 diff |
 | GET | `/policies/:id/export?format=json\|iptables&version=` | operator | FR-6 file download, `X-Content-SHA256` header |
+| GET | `/policies/:id/report?format=&version=` | operator | Sanitized analysis report. No `format` → structured JSON for the UI; `format=html\|json` → downloadable, HTML-escaped file with `Content-Disposition` + `X-Content-SHA256` |
 | GET | `/policies/:id/results` | viewer | Stored analyses/simulations |
 | GET | `/admin/audit?outcome=&action=&limit=` | admin | Audit events |
 | GET | `/admin/users` | admin | Users |
 | GET / PUT | `/admin/settings`, `/admin/settings/hint-thresholds` | admin | Analysis thresholds (change is audited) |
+
+## Report format (`GET /policies/:id/report`)
+
+With no `format`, returns the structured report the UI renders:
+
+```json
+{
+  "schema": "firewall-forge-report/v1",
+  "engineVersion": "0.1.0",
+  "generatedAt": "2026-11-08T10:00:00.000Z",
+  "policy": { "policyId": "…", "name": "…", "version": 3, "defaultAction": "deny",
+              "ruleCount": 3, "enabledCount": 2, "disabledCount": 1 },
+  "summary": { "info": 0, "low": 1, "medium": 2, "high": 1, "critical": 0 },
+  "totalFindings": 4,
+  "thresholds": { "broadPrefix": 16, "widePortCount": 100 },
+  "findings": [
+    { "code": "SENSITIVE_PORT_EXPOSED", "severity": "high", "ruleId": "r1",
+      "ruleName": "Allow SSH from anywhere", "relatedRuleIds": [],
+      "message": "…", "recommendation": "…" }
+  ]
+}
+```
+
+Findings are ordered most-serious-first. With `format=html` or `format=json` the same
+report is returned as a downloadable file (`Content-Disposition: attachment`) whose body
+is HTML-escaped and fingerprinted by the `X-Content-SHA256` header.
