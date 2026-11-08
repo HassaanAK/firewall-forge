@@ -75,6 +75,8 @@ All checks are enforced on the server (`server/src/api/middleware.ts`); the UI o
 
 ## Documentation
 
+- [User guide](docs/user-guide.md): roles, the editor-to-report workflow, finding codes, a 10-minute walkthrough
+- [Administrator guide](docs/admin-guide.md): setup, configuration, thresholds, audit log, backups and recovery
 - [Architecture & data flow](docs/architecture.md)
 - [Threat model](docs/threat-model.md)
 - [Test plan](docs/test-plan.md)
@@ -89,4 +91,4 @@ All checks are enforced on the server (`server/src/api/middleware.ts`); the UI o
 - [ ] Measurement script: coverage, false positives/negatives, decision latency — Members B/D
 - [ ] User management UI for admins — Member A
 - [x] Sanitized HTML report export (print to PDF from the browser) — Member C
-- [ ] User guide, admin guide, limitations & ethics statement — everyone
+- [x] User guide, admin guide, limitations & ethics statement — everyone
