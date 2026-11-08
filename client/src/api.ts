@@ -20,6 +20,29 @@ export interface Finding {
   recommendation: string;
 }
 
+/** A finding flattened for the report: rule name resolved, related rules collapsed. */
+export interface ReportFinding {
+  code: string;
+  severity: Finding["severity"];
+  ruleId: string;
+  ruleName: string;
+  relatedRuleIds: string[];
+  message: string;
+  recommendation: string;
+}
+
+/** Structured report returned by GET /policies/:id/report (no format). */
+export interface PolicyReport {
+  schema: string;
+  engineVersion: string;
+  generatedAt: string;
+  policy: { policyId?: string; name: string; version: number; defaultAction: string; ruleCount: number; enabledCount: number; disabledCount: number };
+  summary: Record<Finding["severity"], number>;
+  totalFindings: number;
+  thresholds: { broadPrefix: number; widePortCount: number };
+  findings: ReportFinding[];
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
