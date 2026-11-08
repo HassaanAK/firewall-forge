@@ -78,6 +78,7 @@ All checks are enforced on the server (`server/src/api/middleware.ts`); the UI o
 - [Threat model](docs/threat-model.md)
 - [Test plan](docs/test-plan.md)
 - [API reference](docs/api.md)
+- [Administrator guide & recovery steps](docs/admin-guide.md)
 - [Limitations and ethics statement](docs/limitations-and-ethics.md)
 - [Contributing / team workflow](CONTRIBUTING.md)
 
