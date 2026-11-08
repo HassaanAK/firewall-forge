@@ -19,7 +19,7 @@ npm run seed                # creates admin / operator / viewer and prints their
 npm run dev                 # API on :4000, UI on http://localhost:5173
 ```
 
-Run tests: `npm test` · Type-check: `npm run typecheck` · Single-port build: `npm run build && npm start -w server` → http://127.0.0.1:4000
+Run tests: `npm test` (server + client) · Type-check: `npm run typecheck` · Single-port build: `npm run build && npm start -w server` → http://127.0.0.1:4000
 
 ## Functional requirements → code
 
@@ -30,7 +30,7 @@ Run tests: `npm test` · Type-check: `npm run typecheck` · Single-port build: `
 | FR-3 | Least-privilege hints | `server/src/engine/hints.ts` | `POST /api/policies/:id/analyze` |
 | FR-4 | Packet simulator (first match + trace) | `server/src/engine/simulate.ts` | `POST /api/policies/:id/simulate` |
 | FR-5 | Version comparison | `server/src/engine/diff.ts` | `GET /api/policies/:id/diff?from=&to=` |
-| FR-6 | Policy export (JSON, iptables-style, SHA-256) | `server/src/engine/export.ts` | `GET /api/policies/:id/export?format=` |
+| FR-6 | Policy export (JSON, iptables-style, SHA-256) and sanitized report (in-app JSON, JSON or HTML download) | `server/src/engine/export.ts`, `server/src/engine/report.ts` (JSON), `server/src/report/report.ts` (HTML) | `GET /api/policies/:id/export?format=`, `GET /api/policies/:id/report?format=` |
 
 ## Repository layout
 
@@ -40,8 +40,9 @@ firewall-forge/
 ├── server/
 │   ├── src/api/            # (2) routes, auth, authorization, CSRF, safe errors
 │   ├── src/engine/         # (3) security engine — pure, independently testable functions
+│   ├── src/report/         # sanitized HTML report renderer (pure function; JSON report is engine/report.ts)
 │   ├── src/repo/           # (4) SQLite repository + append-only audit log
-│   └── tests/              # engine (T1–T5) and API (T-final) tests
+│   └── tests/              # engine (T1–T5), API (T-final) and report (FR-6.R*, report-api) tests
 ├── fixtures/               # (5) safe sample inputs, incl. seeded-mistake policy
 ├── docs/                   # architecture, threat model, test plan, API, guides
 └── .github/                # CI workflow, PR and issue templates
@@ -74,20 +75,21 @@ All checks are enforced on the server (`server/src/api/middleware.ts`); the UI o
 
 ## Documentation
 
+- [User guide](docs/user-guide.md): roles, the editor-to-report workflow, finding codes, a 10-minute walkthrough
+- [Administrator guide](docs/admin-guide.md): setup, configuration, thresholds, audit log, backups, recovery and health checks
 - [Architecture & data flow](docs/architecture.md)
 - [Threat model](docs/threat-model.md)
 - [Test plan](docs/test-plan.md)
 - [API reference](docs/api.md)
-- [Administrator guide & recovery steps](docs/admin-guide.md)
 - [Auth & audit review](docs/auth-audit-review.md)
 - [Limitations and ethics statement](docs/limitations-and-ethics.md)
 - [Contributing / team workflow](CONTRIBUTING.md)
 
 ## Roadmap
 
-- [ ] Table-based rule editor (replace JSON textarea) — Member C
+- [x] Table-based rule editor (replace JSON textarea), JSON tab and .json import — Member C
 - [x] Union-based shadow detection (rule covered by several earlier rules together) — Member B
 - [ ] Measurement script: coverage, false positives/negatives, decision latency — Members B/D
 - [ ] User management UI for admins — Member A
-- [ ] Sanitized PDF/HTML report export — Member C
-- [ ] User guide, admin guide, limitations & ethics statement — everyone
+- [x] Sanitized HTML report export (print to PDF from the browser) — Member C
+- [x] User guide, admin guide, limitations & ethics statement — everyone

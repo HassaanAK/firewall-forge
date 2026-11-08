@@ -22,7 +22,7 @@ Codes: `VALIDATION_FAILED` 400 · `UNAUTHENTICATED` 401 · `FORBIDDEN` / `CSRF_F
 | POST | `/policies/:id/simulate?version=` | operator | `{packet:{protocol,src,dst,dstPort?}}` → decision + trace |
 | GET | `/policies/:id/diff?from=&to=` | viewer | FR-5 diff |
 | GET | `/policies/:id/export?format=json\|iptables&version=` | operator | FR-6 file download, `X-Content-SHA256` header |
-| GET | `/policies/:id/report?format=&version=` | operator | Sanitized analysis report. No `format` → structured JSON for the UI; `format=html\|json` → downloadable, HTML-escaped file with `Content-Disposition` + `X-Content-SHA256` |
+| GET | `/policies/:id/report?format=&version=` | operator | FR-6 sanitized report, audited as `policy.report`. No `format` → structured JSON for the in-app preview; `format=json` → the same JSON as a file; `format=html` → self-contained HTML with the fresh analysis, rules, up to 20 recent simulations of that version and version history (CSP blocks scripts; print to PDF from a browser). Downloads carry `Content-Disposition: attachment` + `X-Content-SHA256`. No usernames or user IPs; all policy text escaped. See [Report format](#report-format-get-policiesidreport). |
 | GET | `/policies/:id/results` | viewer | Stored analyses/simulations |
 | GET | `/admin/audit?outcome=&action=&limit=` | admin | Audit events |
 | GET | `/admin/users` | admin | Users |
@@ -50,6 +50,9 @@ With no `format`, returns the structured report the UI renders:
 }
 ```
 
-Findings are ordered most-serious-first. With `format=html` or `format=json` the same
-report is returned as a downloadable file (`Content-Disposition: attachment`) whose body
-is HTML-escaped and fingerprinted by the `X-Content-SHA256` header.
+Findings are ordered most-serious-first. With `format=json` the same report is returned
+as a downloadable file. With `format=html` the download is the fuller FR-6 HTML report
+(`server/src/report/report.ts`): the findings above plus the rules, up to 20 recent
+simulations of that version and the version history, with a CSP of `default-src 'none'`.
+Both downloads are sent with `Content-Disposition: attachment` and fingerprinted by the
+`X-Content-SHA256` header, which is also recorded in the audit row.
