@@ -3,8 +3,9 @@
  * TODO(team): replace the JSON textarea with a proper table-based rule editor.
  */
 import { useCallback, useEffect, useState } from "react";
-import { api, ApiError, download, type Finding, type User } from "../api";
+import { api, ApiError, download, type Finding, type PolicyReport, type User } from "../api";
 import { DiffView, type PolicyDiff } from "./DiffView";
+import { HistoryPanel } from "./HistoryPanel";
 
 interface PolicySummary {
   id: string;
@@ -63,6 +64,7 @@ export function PolicyWorkspace({ user }: { user: User }) {
   const [cmp, setCmp] = useState<{ from: number; to: number; diff: PolicyDiff } | null>(null);
   const [cmpChoice, setCmpChoice] = useState<{ from?: number; to?: number }>({});
   const [history, setHistory] = useState<any[]>([]);
+  const [report, setReport] = useState<PolicyReport | null>(null);
 
   const refreshList = useCallback(async () => {
     const r = await api<{ policies: PolicySummary[] }>("GET", "/policies");
@@ -76,6 +78,7 @@ export function PolicyWorkspace({ user }: { user: User }) {
     setSim(null);
     setCmp(null);
     setCmpChoice({});
+    setReport(null);
     const [p, vs, h] = await Promise.all([
       api("GET", `/policies/${id}${v ? `?version=${v}` : ""}`),
       api<{ versions: VersionInfo[] }>("GET", `/policies/${id}/versions`),
@@ -154,6 +157,38 @@ export function PolicyWorkspace({ user }: { user: User }) {
       setNotice(`Exported. SHA-256: ${hash}`);
     });
 
+  const generateReport = () =>
+    run(async () => {
+      setReport(await api<PolicyReport>("GET", `/policies/${selected}/report?version=${version}`));
+    });
+
+  const downloadReport = () =>
+    run(async () => {
+      const hash = await download(`/policies/${selected}/report?format=html&version=${version}`);
+      setNotice(`Report downloaded. SHA-256: ${hash}`);
+    });
+
+  // Load a policy from a local .json file into the editor. The server still
+  // validates it on save, so this is a convenience, never a trust boundary.
+  const importFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // let the same file be chosen again later
+    if (!file) return;
+    setError(null);
+    setNotice("");
+    if (file.size > 256 * 1024) {
+      setError(new ApiError(413, "PAYLOAD_TOO_LARGE", "That file is larger than 256 KB."));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setText(String(reader.result));
+      setNotice(`Loaded "${file.name}". Review it, then Save to validate and store it.`);
+    };
+    reader.onerror = () => setError(new ApiError(400, "READ_FAILED", "Could not read that file."));
+    reader.readAsText(file);
+  };
+
   // Default to the two newest versions until the user picks others.
   const compareFrom = cmpChoice.from ?? versions[1]?.version;
   const compareTo = cmpChoice.to ?? versions[0]?.version;
@@ -209,7 +244,11 @@ export function PolicyWorkspace({ user }: { user: User }) {
           </div>
           <textarea className="code" value={text} onChange={(e) => setText(e.target.value)} readOnly={!canEdit} rows={18} spellCheck={false} />
           {canEdit && (
-            <div className="row">
+            <div className="row wrap">
+              <label className="filebtn">
+                Import .json
+                <input type="file" accept="application/json,.json" onChange={importFile} hidden />
+              </label>
               <input placeholder="Change comment (optional)" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={200} />
               <button className="primary" onClick={save}>
                 {selected ? "Save new version" : "Create policy"}
@@ -342,38 +381,69 @@ export function PolicyWorkspace({ user }: { user: User }) {
               </div>
             )}
 
+            {/* Sanitized analysis report */}
+            {canEdit && (
+              <div className="card">
+                <div className="row">
+                  <h2>6 · Report</h2>
+                  <div className="row wrap" style={{ justifyContent: "flex-end" }}>
+                    <button onClick={generateReport}>Generate report v{version}</button>
+                    <button onClick={downloadReport}>Download HTML</button>
+                  </div>
+                </div>
+                {report && (
+                  <>
+                    <p className="muted small">
+                      {report.policy.name} · v{report.policy.version} · default {report.policy.defaultAction} · {report.policy.ruleCount} rules ({report.policy.enabledCount} enabled,{" "}
+                      {report.policy.disabledCount} disabled) · engine {report.engineVersion} · generated {report.generatedAt}
+                    </p>
+                    <p className="muted">
+                      {(["critical", "high", "medium", "low", "info"] as const).map((s) => `${report.summary[s]} ${s}`).join(" · ")} — {report.totalFindings}{" "}
+                      finding{report.totalFindings === 1 ? "" : "s"}
+                    </p>
+                    {report.findings.length === 0 ? (
+                      <p>✅ No shadowing, conflicts or least-privilege hints.</p>
+                    ) : (
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Severity</th>
+                            <th>Code</th>
+                            <th>Rule</th>
+                            <th>Evidence &amp; recommended action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {report.findings.map((f, i) => (
+                            <tr key={i}>
+                              <td>
+                                <span className={`sev ${f.severity}`}>{f.severity}</span>
+                              </td>
+                              <td>
+                                <code>{f.code}</code>
+                              </td>
+                              <td>
+                                {f.ruleName} <span className="muted">{f.ruleId}</span>
+                                {f.relatedRuleIds.length > 0 && <span className="muted"> ↔ {f.relatedRuleIds.join(", ")}</span>}
+                              </td>
+                              <td>
+                                {f.message}
+                                <br />
+                                <em className="muted">{f.recommendation}</em>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
             <div className="card">
               <h2>History</h2>
-              {history.length === 0 ? (
-                <p className="muted">No analyses or simulations yet.</p>
-              ) : (
-                <table>
-                  <thead>
-                    <tr>
-                      <th>When</th>
-                      <th>Who</th>
-                      <th>Kind</th>
-                      <th>Version</th>
-                      <th>Result</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {history.map((h) => (
-                      <tr key={h.id}>
-                        <td>{h.createdAt}</td>
-                        <td>{h.createdBy}</td>
-                        <td>{h.kind}</td>
-                        <td>v{h.version}</td>
-                        <td>
-                          {h.kind === "simulation"
-                            ? `${h.input.protocol} ${h.input.src} → ${h.input.dst}${h.input.dstPort ? ":" + h.input.dstPort : ""} = ${h.output.decision}`
-                            : `${h.output.findings.length} findings`}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+              <HistoryPanel results={history} />
             </div>
           </>
         )}

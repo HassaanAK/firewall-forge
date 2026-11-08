@@ -50,6 +50,8 @@ button.tab { border: none; }
 button.tab.active { background: var(--bg); font-weight: 600; }
 button.link { border: none; padding: 0.25rem 0; text-align: left; width: 100%; }
 button.link.active { font-weight: 600; color: var(--accent); }
+.filebtn { flex-direction: row; align-items: center; cursor: pointer; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.6rem; white-space: nowrap; }
+.filebtn:hover { border-color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .list { list-style: none; padding: 0; margin: 0 0 0.75rem; }
@@ -71,3 +73,10 @@ th, td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var
 .decision.deny { color: var(--bad); }
 .trace li.hit { font-weight: 600; }
 pre.code { background: var(--bg); padding: 0.75rem; border-radius: 6px; overflow-x: auto; }
+
+.evidence { border-left: 2px solid var(--border); padding: 0.25rem 0 0.25rem 0.75rem; margin: 0.25rem 0; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }
+.compare { background: var(--bg); }
+.added { color: var(--ok); }
+.removed { color: var(--bad); }

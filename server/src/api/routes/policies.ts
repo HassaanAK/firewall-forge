@@ -5,11 +5,13 @@ import { Router, type Request, type RequestHandler, type Response } from "expres
 import { z } from "zod";
 import {
   analyzePolicy,
+  buildReport,
   DEFAULT_HINT_THRESHOLDS,
   diffPolicies,
   exportPolicy,
   normalizePolicy,
   parsePacket,
+  renderReport,
   simulatePacket,
   type HintThresholds,
 } from "../../engine/index.js";
@@ -130,6 +132,30 @@ export function policyRoutes(db: DB): Router {
       .setHeader("Content-Disposition", `attachment; filename="${out.filename}"`)
       .setHeader("X-Content-SHA256", out.sha256)
       .send(out.body);
+  });
+
+  // ---- Sanitized analysis report (operator+). No `format` → structured JSON for
+  //      the UI; `format=html|json` → a downloadable, SHA-256-stamped file. ----
+  r.get("/:id/report", ...sensitive, (req, res) => {
+    const v = loadVersion(req);
+    const format = z.enum(["html", "json"]).optional().parse(req.query.format);
+    const thresholds = getSetting<HintThresholds>(db, "hintThresholds", DEFAULT_HINT_THRESHOLDS);
+    const analysis = analyzePolicy(v.policy, thresholds);
+    const report = buildReport(v.policy, analysis, { version: v.version, generatedAt: new Date().toISOString(), policyId: v.policyId });
+
+    if (!format) {
+      audit(req, res, "policy.report", v.policyId, { version: v.version, format: "view", summary: report.summary });
+      res.json(report);
+      return;
+    }
+
+    const file = renderReport(report, format);
+    audit(req, res, "policy.report", v.policyId, { version: v.version, format, sha256: file.sha256 });
+    res
+      .type(file.contentType)
+      .setHeader("Content-Disposition", `attachment; filename="${file.filename}"`)
+      .setHeader("X-Content-SHA256", file.sha256)
+      .send(file.body);
   });
 
   return r;
