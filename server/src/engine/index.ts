@@ -13,6 +13,7 @@ export * from "./shadow.js";
 export * from "./hints.js";
 export * from "./diff.js";
 export * from "./export.js";
+export * from "./report.js";
 
 export interface AnalysisResult {
   findings: Finding[];
