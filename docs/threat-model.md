@@ -18,6 +18,8 @@ Method: STRIDE per trust boundary. Status: ✅ implemented in template · 🟡 p
 | 11 | DB file copied from laptop (I) | Disk | Only hashes stored for passwords/tokens; `.db` gitignored | `.gitignore` | 🟡 (no at-rest encryption) |
 | 12 | Dependency vulnerabilities (T/E) | npm packages | `npm audit` in CI | `.github/workflows/ci.yml` | 🟡 |
 | 13 | Abuse of sensitive actions (D) | Save, analyze, simulate, export, settings | Per-user limit of 60 a minute, with one audit row per window; repeated submission returns the existing record | api tests "rate limiting", "repeated policy creation" | ✅ |
+| 14 | Script injection through an exported report (T/E) | `GET /policies/:id/report` | Every policy text is HTML-escaped; the file declares CSP `default-src 'none'` and loads nothing from the network; sent as an attachment with `nosniff`; operator-only, rate limited, audited with SHA-256 | report tests FR-6.R1, R2, R7 | ✅ |
+| 15 | Personal data leaked through a shared report (I) | `GET /policies/:id/report` | Report input types have no username/IP fields and the route copies fields one by one; no audit or session data; who exported is kept only in the audit log | report tests FR-6.R8 | ✅ |
 
 ## Out of scope
 
