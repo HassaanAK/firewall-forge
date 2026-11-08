@@ -6,7 +6,7 @@
 |---|---|---|
 | A | Backend, data, authentication | `server/src/api/`, `server/src/repo/` |
 | B | Security engine, evaluation fixtures | `server/src/engine/`, `fixtures/`, `server/tests/engine.test.ts` |
-| C | Frontend, reporting, integration | `client/` |
+| C | Frontend, reporting, integration | `client/`, `server/src/report/` |
 | D (if 4 people) | Automation, security testing, packaging, QA | `.github/`, `server/tests/api.test.ts`, docs |
 
 Everyone should be able to explain the whole system in the demo.
