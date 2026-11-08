@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, download, type Finding, type PolicyReport, type User } from "../api";
 import { DiffView, type PolicyDiff } from "./DiffView";
+import { HistoryPanel } from "./HistoryPanel";
 
 interface PolicySummary {
   id: string;
@@ -442,36 +443,7 @@ export function PolicyWorkspace({ user }: { user: User }) {
 
             <div className="card">
               <h2>History</h2>
-              {history.length === 0 ? (
-                <p className="muted">No analyses or simulations yet.</p>
-              ) : (
-                <table>
-                  <thead>
-                    <tr>
-                      <th>When</th>
-                      <th>Who</th>
-                      <th>Kind</th>
-                      <th>Version</th>
-                      <th>Result</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {history.map((h) => (
-                      <tr key={h.id}>
-                        <td>{h.createdAt}</td>
-                        <td>{h.createdBy}</td>
-                        <td>{h.kind}</td>
-                        <td>v{h.version}</td>
-                        <td>
-                          {h.kind === "simulation"
-                            ? `${h.input.protocol} ${h.input.src} → ${h.input.dst}${h.input.dstPort ? ":" + h.input.dstPort : ""} = ${h.output.decision}`
-                            : `${h.output.findings.length} findings`}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+              <HistoryPanel results={history} />
             </div>
           </>
         )}

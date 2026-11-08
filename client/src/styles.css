@@ -73,3 +73,10 @@ th, td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var
 .decision.deny { color: var(--bad); }
 .trace li.hit { font-weight: 600; }
 pre.code { background: var(--bg); padding: 0.75rem; border-radius: 6px; overflow-x: auto; }
+
+.evidence { border-left: 2px solid var(--border); padding: 0.25rem 0 0.25rem 0.75rem; margin: 0.25rem 0; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }
+.compare { background: var(--bg); }
+.added { color: var(--ok); }
+.removed { color: var(--bad); }
