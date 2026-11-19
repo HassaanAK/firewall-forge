@@ -35,7 +35,10 @@ import { currentUser, requireRole, sensitiveActionLimiter } from "../middleware.
 
 const idParam = z.string().uuid();
 const versionQuery = z.coerce.number().int().positive().optional();
-const submitSchema = z.object({ policy: z.unknown(), comment: z.string().max(200).optional() }).strict();
+// Version comments are shown in history and the HTML report; forbid control characters (log/report injection, ADV-5).
+const submitSchema = z
+  .object({ policy: z.unknown(), comment: z.string().max(200).regex(/^[^\x00-\x1f\x7f]*$/, "must not contain control characters").optional() })
+  .strict();
 
 /** Row shapes returned by the repository's listing queries (used by the report). */
 type ResultRow = { kind: "analysis" | "simulation"; version: number; createdAt: string; input: unknown; output: unknown };

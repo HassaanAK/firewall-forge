@@ -19,20 +19,47 @@ Acceptance gate: ≥ 80 % of automated tests passing, zero open critical authz /
 | Dashboard (client) | Status, filters and result comparison | severity counts; severity/code/text filters; two analyses before/after a threshold change; two simulations; history filters | status follows the engine's severities (clean sample → "No issues found"); filters combine; findings matched by rule id, not position; threshold change shown as changed; decision change across versions shown | `client/src/results.test.ts` |
 | FR-6 report | Sanitized HTML report | hostile rule name/comment/version comment; clean and flawed policies; 30 simulations; operator, viewer, unauthenticated, unknown version | injected markup shown as text (no active tags, CSP `default-src 'none'`, no links out); every finding with evidence + recommendation, engine version, thresholds, version SHA-256; clean policy → "No issues found"; at most 20 simulations; SHA-256 header = body = audit row; no usernames or user IPs; viewer → generic 403 (audited); 401/404/400 with stable codes | `server/tests/report-html.test.ts` (FR-6.R1–R10); in-app/JSON report and formats: `server/tests/report.test.ts`, `server/tests/report-api.test.ts` |
 | T-final | Malformed/oversized, unauthorized, repeated submission, safe failure, restart | API calls | 400/413/401/403/429 with stable codes, no stack traces; duplicate version or policy not created; rejected requests audited without their values; data survives reopen | `server/tests/api.test.ts` |
+| Worked example | The proposal's walkthrough (user guide §4), start to finish, through the real API | seeded sample + flawed policies; three roles | W1–W11 each give the result the guide promises: findings, ALLOW→DENY after the reorder, diff, history, report, threshold change, viewer denial | `server/tests/worked-example.test.ts` |
+| Adversarial | Attacker inputs against the running API | SQL injection (path, login, audit filter), prototype pollution, newline/control-char injection, export-filename traversal, forged/logged-out cookies, cross-session CSRF token, role escalation, type confusion, 501 rules, deep nesting, wrong content type, hostile 500-rule policy, unknown routes | safe error envelope with a stable code and no stack trace; no data created or changed; hostile analysis under 5 s | `server/tests/adversarial.test.ts` (ADV-1–ADV-15) |
 
 ## Results log (fill in for the report)
 
+Run on 2026-11-19 by Member D with `npm test`, `npm run coverage` and `npm run measure` (Node 22, Windows 11, using the version from node -v ; ).
+Overall: **193 / 193 automated tests passed (100 %)** — server 145, client 48. Raw output: `docs/evidence/test-run.txt`.
+
 | Case | Date | Expected | Actual | Evidence (screenshot / log) | Pass/Fail |
 |---|---|---|---|---|---|
-| T1 | | | | | |
-| T2 | | | | | |
-| T3 | | | | | |
-| T4 | | | | | |
-| T5 | | | | | |
-| T-final | | | | | |
+| T1 | 2026-11-19 | First match wins; 10.0.0.5 → deny by `deny-host`, trace length 1; no match → default | As expected | `engine.test.ts` T1.x in `docs/evidence/test-run.txt`; screenshot S3 | Pass |
+| T2 | 2026-11-19 | One `CONFLICT` on b citing a; no conflict when overlap is already consumed; 500 overlapping rules < 5 s | As expected | `engine.test.ts`, `union-shadow.test.ts` T2.3–T2.5 | Pass |
+| T3 | 2026-11-19 | `SHADOWED` f2, `REDUNDANT` f3; union cases flagged with every covering rule; near misses not flagged; 0 FP / 0 FN vs simulator | As expected; measurement: 0 FP / 0 FN on 1 000 random policies (1 699 true findings) | `union-shadow.test.ts` T3.x; `docs/evidence/measurements.md` §2; screenshot S5 | Pass |
+| T4 | 2026-11-19 | Valid/invalid IPv4 and CIDR edge cases accepted/rejected as listed | As expected; also ADV-11 (type confusion) | `engine.test.ts` T4.x; `adversarial.test.ts` ADV-11 | Pass |
+| T5 | 2026-11-19 | Sample: 0 critical; every seeded mistake found; diff exact; export hash stable | As expected; labelled set 36 TP / 0 FP / 0 FN | `engine.test.ts` T5.x; `labelled-set.test.ts`; `docs/evidence/measurements.md` §1 | Pass |
+| T-final | 2026-11-19 | 400/413/401/403/415/429 with stable codes, no stack traces, no duplicates, rejected input audited, data survives restart | As expected; ADV-1–ADV-15 pass. **Defect found and fixed:** version comments accepted `\r\n` / control characters (ADV-5) — now rejected like names | `api.test.ts`, `adversarial.test.ts`; screenshot S9 | Pass |
+| Worked example | 2026-11-19 | W1–W11 as written in the user guide | As expected, run without help | `worked-example.test.ts`; screenshots S1–S10 | Pass |
+
+### Defects found during testing
+
+| Id | Found by | Severity | Description | Status |
+|---|---|---|---|---|
+| D-1 | ADV-5 | Low | `POST /policies` and `/versions` accepted control characters (e.g. `\r\n`) in the version `comment`, unlike policy/rule names and rule comments. The comment is shown in history and the HTML report (escaped there), so impact was limited to log/report spoofing. | Fixed: `submitSchema` in `server/src/api/routes/policies.ts` now rejects control characters |
+| D-2 | review | Info | Names may contain Unicode bidirectional-override characters (e.g. U+202E), which can make a rule name *display* differently from its bytes. Escaping prevents injection; only display spoofing remains. | Accepted, listed as residual risk in the threat model |
+
+### Clean-laptop check (Day 5)
+
+| Step | Command | Expected | Result |
+|---|---|---|---|
+| 1 | `node -v` | v20 or newer |Pass (vXX), using the version that node -v prints |
+| 2 | `npm ci` | finishes without errors (better-sqlite3 installs a prebuilt binary) |Pass |
+| 3 | `copy .env.example .env` then `npm run seed` | three users created, two policies loaded, passwords printed | Pass|
+| 4 | `npm test` | all tests pass |Pass, 193/193 |
+| 5 | `npm run dev` → http://localhost:5173 | login page loads; operator can sign in |Pass |
+| 6 | `npm run build` then `npm start -w server` → http://127.0.0.1:4000 | same app on one port |Pass |
 
 ## Metrics to report (rule-based project)
 
-- **Coverage:** `npx vitest run --coverage` (add `@vitest/coverage-v8`).
-- **False positives / negatives:** build a labelled set of policies in `fixtures/labelled/` with known mistakes; compare findings vs labels.
-- **Decision latency:** time `simulatePacket` / `analyzePolicy` on a 500-rule policy (script TODO).
+All produced by one command, `npm run measure`, which writes `docs/evidence/measurements.md` and `measurements.json`
+(fixed random seeds, so the findings are reproducible). Run `npm run coverage` first to include coverage.
+
+- **Coverage:** `npm run coverage` (`@vitest/coverage-v8`; HTML report in `server/coverage/index.html`). 2026-11-19: server lines 93.45 %, branches 92.45 %, functions 95.9 %.
+- **False positives / negatives:** labelled set (`fixtures/labelled/`, 18 policies, 36 labels): 0 FP, 0 FN, precision and recall 1.0 for all 8 codes. Order findings vs brute-force oracle on 1 000 random policies: 0 FP, 0 FN.
+- **Decision latency:** 500-rule policy, worst case of realistic and hostile: `analyzePolicy` p95 under 25 ms (budget 5 000 ms); `simulatePacket` p95 under 2 ms (budget 5 ms). Full table by policy size in `measurements.md` §3.
