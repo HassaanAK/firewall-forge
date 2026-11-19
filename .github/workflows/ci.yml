@@ -17,6 +17,16 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: Coverage and measurements (coverage, FP/FN, latency)
+        run: npm run coverage && npm run measure
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measurements
+          path: |
+            docs/evidence/measurements.md
+            docs/evidence/measurements.json
+            server/coverage/
       - run: npm run build
       - name: Dependency audit (report only)
         run: npm audit --omit=dev --audit-level=high || true
