@@ -1,0 +1,397 @@
+{
+  "generatedAt": "2026-11-19T20:43:02.739Z",
+  "engineVersion": "0.1.0",
+  "environment": {
+    "node": "v24.18.0",
+    "platform": "win32 10.0.26200",
+    "cpu": "11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz",
+    "cores": 8
+  },
+  "budgets": {
+    "analyzeP95Ms": 5000,
+    "simulateP95Ms": 5
+  },
+  "checks": {
+    "labelledZeroErrors": true,
+    "oracleZeroErrors": true,
+    "analyzeWithinBudget": true,
+    "simulateWithinBudget": true
+  },
+  "labelled": {
+    "policies": 18,
+    "perCode": [
+      {
+        "code": "ALLOW_ALL",
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "BROAD_NETWORK",
+        "tp": 10,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "CONFLICT",
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "DEFAULT_ALLOW",
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "REDUNDANT",
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "SENSITIVE_PORT_EXPOSED",
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "SHADOWED",
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "WIDE_PORT_RANGE",
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      }
+    ],
+    "total": {
+      "tp": 36,
+      "fp": 0,
+      "fn": 0
+    },
+    "mismatches": [],
+    "analyzeLatency": {
+      "n": 18,
+      "meanMs": 0.1452,
+      "p50Ms": 0.0875,
+      "p95Ms": 0.7629,
+      "maxMs": 0.7629
+    }
+  },
+  "oracle": {
+    "trials": 1000,
+    "truthFindings": 1699,
+    "perCode": [
+      {
+        "code": "SHADOWED",
+        "tp": 302,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "REDUNDANT",
+        "tp": 229,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "code": "CONFLICT",
+        "tp": 1168,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      }
+    ],
+    "total": {
+      "tp": 1699,
+      "fp": 0,
+      "fn": 0
+    }
+  },
+  "latency": [
+    {
+      "kind": "realistic",
+      "rules": 50,
+      "operation": "analyzePolicy",
+      "findings": 5,
+      "unionLimit": 0,
+      "n": 15,
+      "meanMs": 0.3506,
+      "p50Ms": 0.3088,
+      "p95Ms": 0.951,
+      "maxMs": 0.951
+    },
+    {
+      "kind": "realistic",
+      "rules": 50,
+      "operation": "simulatePacket",
+      "n": 5000,
+      "meanMs": 0.1,
+      "p50Ms": 0.0891,
+      "p95Ms": 0.1283,
+      "maxMs": 1.7184
+    },
+    {
+      "kind": "realistic",
+      "rules": 100,
+      "operation": "analyzePolicy",
+      "findings": 16,
+      "unionLimit": 0,
+      "n": 15,
+      "meanMs": 2.1259,
+      "p50Ms": 2.0098,
+      "p95Ms": 4.0147,
+      "maxMs": 4.0147
+    },
+    {
+      "kind": "realistic",
+      "rules": 100,
+      "operation": "simulatePacket",
+      "n": 5000,
+      "meanMs": 0.1984,
+      "p50Ms": 0.1766,
+      "p95Ms": 0.2927,
+      "maxMs": 1.644
+    },
+    {
+      "kind": "realistic",
+      "rules": 250,
+      "operation": "analyzePolicy",
+      "findings": 21,
+      "unionLimit": 0,
+      "n": 15,
+      "meanMs": 3.3834,
+      "p50Ms": 2.9327,
+      "p95Ms": 6.0785,
+      "maxMs": 6.0785
+    },
+    {
+      "kind": "realistic",
+      "rules": 250,
+      "operation": "simulatePacket",
+      "n": 5000,
+      "meanMs": 0.4913,
+      "p50Ms": 0.4437,
+      "p95Ms": 0.7526,
+      "maxMs": 3.577
+    },
+    {
+      "kind": "realistic",
+      "rules": 500,
+      "operation": "analyzePolicy",
+      "findings": 78,
+      "unionLimit": 0,
+      "n": 15,
+      "meanMs": 9.9869,
+      "p50Ms": 9.309,
+      "p95Ms": 15.003,
+      "maxMs": 15.003
+    },
+    {
+      "kind": "realistic",
+      "rules": 500,
+      "operation": "simulatePacket",
+      "n": 5000,
+      "meanMs": 0.9995,
+      "p50Ms": 0.8902,
+      "p95Ms": 1.5044,
+      "maxMs": 35.4753
+    },
+    {
+      "kind": "hostile",
+      "rules": 50,
+      "operation": "analyzePolicy",
+      "findings": 50,
+      "unionLimit": 0,
+      "n": 15,
+      "meanMs": 0.2407,
+      "p50Ms": 0.1737,
+      "p95Ms": 0.3864,
+      "maxMs": 0.3864
+    },
+    {
+      "kind": "hostile",
+      "rules": 50,
+      "operation": "simulatePacket",
+      "n": 5000,
+      "meanMs": 0.0513,
+      "p50Ms": 0.0435,
+      "p95Ms": 0.0676,
+      "maxMs": 1.3964
+    },
+    {
+      "kind": "hostile",
+      "rules": 100,
+      "operation": "analyzePolicy",
+      "findings": 100,
+      "unionLimit": 0,
+      "n": 15,
+      "meanMs": 0.7594,
+      "p50Ms": 0.6056,
+      "p95Ms": 1.8491,
+      "maxMs": 1.8491
+    },
+    {
+      "kind": "hostile",
+      "rules": 100,
+      "operation": "simulatePacket",
+      "n": 5000,
+      "meanMs": 0.0975,
+      "p50Ms": 0.0864,
+      "p95Ms": 0.1294,
+      "maxMs": 1.522
+    },
+    {
+      "kind": "hostile",
+      "rules": 250,
+      "operation": "analyzePolicy",
+      "findings": 250,
+      "unionLimit": 0,
+      "n": 15,
+      "meanMs": 2.6999,
+      "p50Ms": 2.7248,
+      "p95Ms": 3.4623,
+      "maxMs": 3.4623
+    },
+    {
+      "kind": "hostile",
+      "rules": 250,
+      "operation": "simulatePacket",
+      "n": 5000,
+      "meanMs": 0.3111,
+      "p50Ms": 0.2431,
+      "p95Ms": 0.6228,
+      "maxMs": 5.7783
+    },
+    {
+      "kind": "hostile",
+      "rules": 500,
+      "operation": "analyzePolicy",
+      "findings": 500,
+      "unionLimit": 0,
+      "n": 15,
+      "meanMs": 8.0597,
+      "p50Ms": 7.4288,
+      "p95Ms": 11.3664,
+      "maxMs": 11.3664
+    },
+    {
+      "kind": "hostile",
+      "rules": 500,
+      "operation": "simulatePacket",
+      "n": 5000,
+      "meanMs": 0.6327,
+      "p50Ms": 0.5102,
+      "p95Ms": 1.3101,
+      "maxMs": 5.3487
+    }
+  ],
+  "coverage": {
+    "total": {
+      "lines": 93.45,
+      "statements": 93.45,
+      "functions": 95.91,
+      "branches": 92.45
+    },
+    "engine": {
+      "compiled.ts": {
+        "lines": 100,
+        "statements": 100,
+        "functions": 100,
+        "branches": 100
+      },
+      "coverage.ts": {
+        "lines": 100,
+        "statements": 100,
+        "functions": 100,
+        "branches": 98.41
+      },
+      "diff.ts": {
+        "lines": 96.96,
+        "statements": 96.96,
+        "functions": 100,
+        "branches": 88
+      },
+      "export.ts": {
+        "lines": 92.3,
+        "statements": 92.3,
+        "functions": 100,
+        "branches": 78.94
+      },
+      "hints.ts": {
+        "lines": 100,
+        "statements": 100,
+        "functions": 100,
+        "branches": 100
+      },
+      "index.ts": {
+        "lines": 100,
+        "statements": 100,
+        "functions": 100,
+        "branches": 100
+      },
+      "ip.ts": {
+        "lines": 100,
+        "statements": 100,
+        "functions": 100,
+        "branches": 97.22
+      },
+      "report.ts": {
+        "lines": 98.85,
+        "statements": 98.85,
+        "functions": 100,
+        "branches": 80
+      },
+      "shadow.ts": {
+        "lines": 95.58,
+        "statements": 95.58,
+        "functions": 100,
+        "branches": 95.12
+      },
+      "simulate.ts": {
+        "lines": 100,
+        "statements": 100,
+        "functions": 100,
+        "branches": 100
+      },
+      "types.ts": {
+        "lines": 100,
+        "statements": 100,
+        "functions": 100,
+        "branches": 100
+      },
+      "validate.ts": {
+        "lines": 100,
+        "statements": 100,
+        "functions": 100,
+        "branches": 100
+      }
+    }
+  }
+}

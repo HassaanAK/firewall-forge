@@ -10,7 +10,10 @@
     "seed": "tsx src/repo/seed.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "coverage": "vitest run --coverage --coverage.provider=v8 --coverage.include=src/** --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.reporter=html",
+    "measure": "tsx scripts/measure.ts",
+    "measure:quick": "tsx scripts/measure.ts --quick"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",
@@ -27,6 +30,7 @@
     "@types/express": "^4.17.21",
     "@types/node": "^22.10.5",
     "@types/supertest": "^6.0.2",
+    "@vitest/coverage-v8": "^2.1.9",
     "supertest": "^7.0.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3",
