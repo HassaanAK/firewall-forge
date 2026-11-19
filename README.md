@@ -21,6 +21,19 @@ npm run dev                 # API on :4000, UI on http://localhost:5173
 
 Run tests: `npm test` (server + client) · Type-check: `npm run typecheck` · Single-port build: `npm run build && npm start -w server` → http://127.0.0.1:4000
 
+Measurements for the report: `npm run coverage` then `npm run measure` → writes `docs/evidence/measurements.md`
+(coverage, false positives/negatives, decision latency). See [Test plan](docs/test-plan.md) for the results log.
+
+### Installing on a clean laptop (checked by Member D)
+
+1. Install **Node.js 20 LTS or newer** (22 recommended) from nodejs.org and **Git**. Restart VS Code afterwards so it sees `node`.
+2. Use `npm ci` instead of `npm install` for an exact install from `package-lock.json`.
+3. `better-sqlite3` downloads a prebuilt binary. If that fails (no internet, very new Node), install the
+   "Desktop development with C++" workload from Visual Studio Build Tools on Windows, or `xcode-select --install` on macOS, then run `npm ci` again.
+4. PowerShell says *running scripts is disabled*: run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or use the Command Prompt terminal in VS Code.
+5. Port 4000 or 5173 in use: set `PORT=` in `.env`, or close the other program.
+6. Lost the seeded passwords: delete `data/firewall-forge.db` and run `npm run seed` again (this deletes all saved policies).
+
 ## Functional requirements → code
 
 | FR | Feature | Engine | API |
@@ -42,7 +55,8 @@ firewall-forge/
 │   ├── src/engine/         # (3) security engine — pure, independently testable functions
 │   ├── src/report/         # sanitized HTML report renderer (pure function; JSON report is engine/report.ts)
 │   ├── src/repo/           # (4) SQLite repository + append-only audit log
-│   └── tests/              # engine (T1–T5), API (T-final) and report (FR-6.R*, report-api) tests
+│   ├── scripts/measure.ts  # coverage, false positives/negatives and latency → docs/evidence/
+│   └── tests/              # engine (T1–T5), API (T-final), adversarial (ADV-*), worked example (W*) and report tests
 ├── fixtures/               # (5) safe sample inputs, incl. seeded-mistake policy
 ├── docs/                   # architecture, threat model, test plan, API, guides
 └── .github/                # CI workflow, PR and issue templates
@@ -79,7 +93,9 @@ All checks are enforced on the server (`server/src/api/middleware.ts`); the UI o
 - [Administrator guide](docs/admin-guide.md): setup, configuration, thresholds, audit log, backups, recovery and health checks
 - [Architecture & data flow](docs/architecture.md)
 - [Threat model](docs/threat-model.md)
-- [Test plan](docs/test-plan.md)
+- [Test plan and results log](docs/test-plan.md)
+- [Measurements and evidence](docs/evidence/README.md)
+- [Final report](docs/final-report.md)
 - [API reference](docs/api.md)
 - [Auth & audit review](docs/auth-audit-review.md)
 - [Limitations and ethics statement](docs/limitations-and-ethics.md)
@@ -89,7 +105,7 @@ All checks are enforced on the server (`server/src/api/middleware.ts`); the UI o
 
 - [x] Table-based rule editor (replace JSON textarea), JSON tab and .json import — Member C
 - [x] Union-based shadow detection (rule covered by several earlier rules together) — Member B
-- [ ] Measurement script: coverage, false positives/negatives, decision latency — Members B/D
+- [x] Measurement script: coverage, false positives/negatives, decision latency — Members B/D (`npm run measure`)
 - [ ] User management UI for admins — Member A
 - [x] Sanitized HTML report export (print to PDF from the browser) — Member C
 - [x] User guide, admin guide, limitations & ethics statement — everyone

@@ -1,0 +1,61 @@
+
+> firewall-forge@0.1.0 test
+> npm run test -w server && npm run test -w client
+
+
+> @firewall-forge/server@0.1.0 test
+> vitest run
+
+
+ RUN  v2.1.9 C:/Users/dell/Desktop/firewall-forge/server
+
+ ✓ tests/report.test.ts (7 tests) 20ms
+ ✓ tests/engine.test.ts (33 tests) 42ms
+stdout | tests/labelled-set.test.ts > Labelled policy set > reports precision, recall and coverage per finding code
+
+Labelled set: 18 policies, mean analysis latency 0.282 ms
+┌─────────┬──────────────────────────┬────┬────┬────┬───────────┬────────┐
+│ (index) │ code                     │ tp │ fp │ fn │ precision │ recall │
+├─────────┼──────────────────────────┼────┼────┼────┼───────────┼────────┤
+│ 0       │ 'ALLOW_ALL'              │ 2  │ 0  │ 0  │ 1         │ 1      │
+│ 1       │ 'BROAD_NETWORK'          │ 10 │ 0  │ 0  │ 1         │ 1      │
+│ 2       │ 'CONFLICT'               │ 7  │ 0  │ 0  │ 1         │ 1      │
+│ 3       │ 'DEFAULT_ALLOW'          │ 1  │ 0  │ 0  │ 1         │ 1      │
+│ 4       │ 'REDUNDANT'              │ 4  │ 0  │ 0  │ 1         │ 1      │
+│ 5       │ 'SENSITIVE_PORT_EXPOSED' │ 4  │ 0  │ 0  │ 1         │ 1      │
+│ 6       │ 'SHADOWED'               │ 4  │ 0  │ 0  │ 1         │ 1      │
+│ 7       │ 'WIDE_PORT_RANGE'        │ 4  │ 0  │ 0  │ 1         │ 1      │
+└─────────┴──────────────────────────┴────┴────┴────┴───────────┴────────┘
+
+ ✓ tests/labelled-set.test.ts (20 tests) 77ms
+ ✓ tests/report-html.test.ts (12 tests) 561ms
+ ✓ tests/worked-example.test.ts (11 tests) 845ms
+ ✓ tests/report-api.test.ts (7 tests) 550ms
+ ✓ tests/adversarial.test.ts (15 tests) 1343ms
+ ✓ tests/history.test.ts (2 tests) 228ms
+ ✓ tests/api.test.ts (19 tests) 1965ms
+   ✓ T-final: rate limiting on sensitive actions > limits each user separately, logs one denial, and leaves reads and other users working 662ms
+ ✓ tests/union-shadow.test.ts (19 tests) 3413ms
+   ✓ T3.12 union findings agree with the packet simulator > never flags a rule the simulator can reach, and finds every rule it cannot 2576ms
+   ✓ T3.13 all order findings agree with the brute-force oracle > SHADOWED, REDUNDANT and CONFLICT match first-match ground truth on 300 random policies 521ms
+
+ Test Files  10 passed (10)
+      Tests  145 passed (145)
+   Start at  02:38:53
+   Duration  4.67s (transform 1.11s, setup 0ms, collect 7.35s, tests 9.04s, environment 4ms, prepare 2.22s)
+
+
+> @firewall-forge/client@0.1.0 test
+> vitest run
+
+
+ RUN  v2.1.9 C:/Users/dell/Desktop/firewall-forge/client
+
+ ✓ src/results.test.ts (18 tests) 16ms
+ ✓ src/policy.test.ts (30 tests) 16ms
+
+ Test Files  2 passed (2)
+      Tests  48 passed (48)
+   Start at  02:38:59
+   Duration  951ms (transform 181ms, setup 0ms, collect 249ms, tests 32ms, environment 1ms, prepare 313ms)
+
