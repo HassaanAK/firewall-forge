@@ -78,7 +78,11 @@ Produced by `npm run coverage` and `npm run measure`; full tables in
 **How far to trust these numbers.** The labelled set and random policies were written by the team, so
 0 FP / 0 FN shows the engine agrees with our definitions and with an independent brute-force oracle, not
 that it matches every vendor's semantics. Latency was measured on one machine (see the header of
-`measurements.md`). **[TODO B]** link the full discussion in
+`measurements.md`), so the figures are a budget check, not a performance guarantee.
+The full discussion of how far these numbers can be trusted — the size and synthetic
+nature of the labelled set, the shared-blind-spot risk of the same member writing the
+engine and the labels, the two checks that reduce it, and the ways the oracle is not
+fully independent — is in
 [limitations-and-ethics.md §3](limitations-and-ethics.md#3-how-far-the-test-results-can-be-trusted).
 
 ## 6. Testing
@@ -95,7 +99,39 @@ test (`worked-example.test.ts`), so the demo script cannot drift from the code.
 
 ## 8. Limitations and ethics
 
-See [limitations-and-ethics.md](limitations-and-ethics.md). **[TODO B]** two-paragraph summary here.
+Full statement: [limitations-and-ethics.md](limitations-and-ethics.md).
+
+**Limitations.** Firewall Forge analyses one ordered rule list under first-match
+semantics and nothing else. It is IPv4-only, stateless, and models a packet as just
+protocol, source, destination and destination port: no NAT, zones, interfaces,
+direction, source ports, ICMP types, time-based rules, application-layer matching,
+chains or object groups ([§1](limitations-and-ethics.md#1-what-the-engine-does-not-model)).
+A policy this tool calls clean can therefore still behave differently on a real device.
+Within that model the order findings are exact and agree with an independent oracle, but
+the least-privilege hints are heuristics tied to two admin-set thresholds and a fixed list
+of six sensitive services, so they will miss exposures outside it
+([§2](limitations-and-ethics.md#2-limits-of-the-individual-features)). The iptables-style
+export is illustrative and has never been loaded onto a device. The 0 FP / 0 FN result in
+§5 above is measured against our own 18-policy labelled set and a brute-force oracle that
+shares the engine's address parser — it shows internal consistency with our definitions,
+not agreement with any vendor's semantics
+([§3](limitations-and-ethics.md#3-how-far-the-test-results-can-be-trusted)). The
+application itself is local-only, stores nothing encrypted at rest, and keeps rate limits
+in memory ([§4](limitations-and-ethics.md#4-security-limits-of-the-application)).
+
+**Ethics.** Every fixture uses RFC 1918 private and RFC 5737 documentation addresses; no
+real organisation's network, rules or traffic were used at any point. The tool is dual-use
+— something that finds gaps in a policy could help someone probe a policy they should not
+see — and is constrained by design: it only reads policies a signed-in user supplies, it
+never probes, scans or emits traffic (the simulator is pure calculation), and every
+analysis, simulation and export is written to an append-only audit log against the user who
+ran it. Findings are advice for a human reviewer, not authority: a clean result can give
+false confidence given the modelling limits above, so no export should reach a real
+firewall without the owner's normal review. The audit log deliberately records usernames
+and IP addresses for accountability while never storing passwords, tokens or the values of
+rejected input; because it is append-only, a real deployment would need a retention policy
+that this course project does not have
+([§5](limitations-and-ethics.md#5-ethics), [§6](limitations-and-ethics.md#6-responsible-use)).
 
 ## 9. Team contributions
 

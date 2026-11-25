@@ -65,9 +65,13 @@ policy set, for all eight finding codes
   the engine with the oracle on 400 random policies, kept small so overlaps are
   common. They give strong evidence for the algorithm, not for every possible
   policy shape.
-- **Timing figures come from one laptop.** The mean analysis time on the
-  labelled set is under 1 ms, and a hostile 500-rule policy finishes in about
-  1.3 s. Other machines will differ.
+- **Timing figures come from one laptop.** On the machine named in the header
+  of [evidence/measurements.md](evidence/measurements.md), analysing a 500-rule
+  policy has a p95 of 15.0 ms (realistic) and 11.4 ms (hostile) against a 5 s
+  budget, and a single packet decision a p95 of 1.5 ms against a 5 ms budget
+  ([measurements.md §3](evidence/measurements.md)). Other machines will differ,
+  and the figures say nothing about how the engine would scale past the 500-rule
+  input cap.
 
 ## 4. Security limits of the application
 
