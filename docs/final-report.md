@@ -15,7 +15,7 @@ packet would be decided, with a full trace. It never touches a real network devi
 
 | Acceptance gate (5-day plan) | Result | Evidence |
 |---|---|---|
-| All six functional requirements can be demonstrated | ✅ FR-1 to FR-6 shown in the worked example | `server/tests/worked-example.test.ts` W1–W11; screenshots S1–S10 |
+| All six functional requirements can be demonstrated | ✅ FR-1 to FR-6 shown in the worked example | `server/tests/worked-example.test.ts` W1–W11; screenshots S1–S13 |
 | At least 80 % of automated tests pass | ✅ 193 / 193 (100 %) | [`evidence/test-run.txt`](evidence/test-run.txt) |
 | Zero unresolved critical authorization, injection, secret-exposure or unsafe-file-handling defects | ✅ 0 open; 1 low defect found by adversarial testing and fixed (D-1) | [test plan: defects](test-plan.md#defects-found-during-testing); `server/tests/adversarial.test.ts` |
 | Report states coverage, false positives, false negatives and decision latency | ✅ Section 5 | [`evidence/measurements.md`](evidence/measurements.md) |
@@ -24,7 +24,7 @@ packet would be decided, with a full trace. It never touches a real network devi
 
 | FR | Feature | Where | Demonstrated by |
 |---|---|---|---|
-| FR-1 | Rule editor with validation and normalization | `server/src/engine/validate.ts`, `client/src/components/RuleEditor.tsx` | `policy.test.ts`; ADV-11; W3 |
+| FR-1 | Rule editor with validation and normalization | `server/src/engine/validate.ts`, `client/src/components/RuleEditor.tsx` | `client/src/policy.test.ts`; ADV-11; W3 |
 | FR-2 | Shadow / redundancy / conflict detection, including union shadowing | `server/src/engine/shadow.ts`, `coverage.ts` | T2, T3, labelled set; W1, W4, W7 |
 | FR-3 | Least-privilege hints with admin-set thresholds | `server/src/engine/hints.ts` | labelled set; W9–W10 |
 | FR-4 | Packet simulator (first match + trace) | `server/src/engine/simulate.ts` | T1; W2, W4 |
@@ -93,7 +93,8 @@ test (`worked-example.test.ts`), so the demo script cannot drift from the code.
 
 ## 7. User and administrator documentation
 
-- [User guide](user-guide.md) — **[TODO C]** confirm screenshots match the final UI
+- [User guide](user-guide.md) — checked against the final UI on 2026-11-28 by walking §4 step by step in
+  Microsoft Edge (all 11 steps gave the result the guide states); screenshots S3, S6 and S13 come from that run
 - [Administrator guide and recovery steps](admin-guide.md) — **[TODO A]** final check
 - [Setup guide](../README.md#quick-start), including the clean-laptop notes
 
