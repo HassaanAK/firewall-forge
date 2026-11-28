@@ -22,7 +22,7 @@ Method: STRIDE per trust boundary. Status: ✅ implemented in template · 🟡 p
 | 15 | Personal data leaked through a shared report (I) | `GET /policies/:id/report` | Report input types have no username/IP fields and the route copies fields one by one; no audit or session data; who exported is kept only in the audit log | `report-html.test.ts` FR-6.R8 (HTML, JSON and in-app formats) | ✅ |
 | 16 | Spoofed display of rule names (S/T) | Names in UI and report | Unicode bidirectional-override characters (U+202A–U+202E, U+2066–U+2069) are not rejected, so a name can display differently from its bytes. Output is escaped, so no injection | review D-2 (`test-plan.md`) | 🟡 (accepted; could be rejected in `safeName`) |
 
-Last reviewed: 2026-11-17 (Member D, after adversarial tests ADV-1–ADV-15 in `server/tests/adversarial.test.ts`). One defect was found and fixed (D-1: control characters in version comments).
+Last reviewed: 2026-11-28 (Member D, final review on `main`; no new features since the adversarial tests ADV-1–ADV-15 in `server/tests/adversarial.test.ts`, evidence cross-checked by Member B's audit). One defect was found and fixed (D-1: control characters in version comments).
 
 ## Out of scope
 

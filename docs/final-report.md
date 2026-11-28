@@ -68,7 +68,7 @@ Produced by `npm run coverage` and `npm run measure`; full tables in
 | Metric | Result | Method |
 |---|---|---|
 | Automated tests | 193 / 193 pass (server 145, client 48) | `npm test` |
-| Code coverage (server) | lines 93.45 %, branches 92.45 %, functions 95.9 % | `@vitest/coverage-v8` |
+| Code coverage (server) | lines 93.67 %, branches 92.61 %, functions 95.91 % | `@vitest/coverage-v8` |
 | False positives | 0 on the labelled set (18 policies, 36 labels); 0 vs oracle on 1 000 random policies | `fixtures/labelled`, brute-force first-match oracle |
 | False negatives | 0 on the labelled set; 0 vs oracle (1 699 true order findings) | same |
 | Precision / recall | 1.0 / 1.0 for all 8 finding codes | labelled set |

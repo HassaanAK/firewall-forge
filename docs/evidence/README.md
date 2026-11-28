@@ -5,7 +5,7 @@ Owner: Member D. Regenerate before the final hand-in so dates and machine detail
 
 | File | What it shows | How to regenerate |
 |---|---|---|
-| `test-run.txt` | Full output of every automated test (server + client), with case ids | `npm test > docs/evidence/test-run.txt 2>&1` |
+| `test-run.txt` | Full output of every automated test (server + client), with case ids | Windows PowerShell: `$env:NO_COLOR="1"; cmd /c "npm test > docs\evidence\test-run.txt 2>&1"; Remove-Item Env:NO_COLOR` · macOS/Linux: `NO_COLOR=1 npm test > docs/evidence/test-run.txt 2>&1` |
 | `measurements.md` / `measurements.json` | Coverage, false positives/negatives (labelled set + oracle), decision latency | `npm run coverage` then `npm run measure` |
 | `screenshots/` | The worked example in the UI (list below) | by hand, see below |
 
@@ -25,7 +25,7 @@ checks the same results automatically.
 | S6 | `S6-history-compare.png` | operator | Two simulations compared: ALLOW → DENY, r2 → r4 |
 | S7 | `S7-flawed-high-filter.png` | operator | Flawed policy: *Action needed*, 1 critical / 3 high, **high** filter on |
 | S8 | `S8-report-html.png` | operator | Downloaded HTML report open in the browser |
-| S9 | `S9-admin-audit.png` | admin | Audit log with `config.change` (before/after) and `policy.report` (SHA-256) |
+| S9 | `S9-admin-audit.png` | admin | Audit log row `policy.report` with the report's SHA-256 (the `config.change` before/after row is checked by `worked-example.test.ts` W9) |
 | S10 | `S10-viewer.png` | viewer | Read-only view: no edit/analyze buttons |
 | S11 | `S11-tests-pass.png` | — | VS Code terminal after `npm test`: all test files passed |
 | S12 | `S12-measure.png` | — | VS Code terminal after `npm run measure`: `Checks` line all `true` |
