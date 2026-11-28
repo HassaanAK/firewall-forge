@@ -166,7 +166,9 @@ This uses the two sample policies that `npm run seed` loads.
    on r4 (guest Wi-Fi block overlaps the web rule r2 above it).
 2. Simulate `tcp 192.168.50.7 → 10.20.0.5 : 443`. Result: **ALLOW** by r2. That is what the conflict means: the
    guest block in r4 never applies to HTTPS, because r2 comes first.
-3. In the editor, press ↑ on r4 twice so it sits above r2, add the comment "guest block first" and save as v2.
+3. In the editor, press ↑ on r4 twice so it sits above r2. Type "guest block first" in the **Change comment** box
+   next to **Save new version** and save as v2. (Leave r4's own Comment column empty: editing it would make the
+   comparison in step 5 show r4 as modified as well as moved.)
 4. Run the same simulation again: **DENY** by r4. Choose **Analyze v2**: still 2 medium findings, but the
    `CONFLICT` is now reported on r2, and for guest traffic r4 wins. That is the intended order, so the finding
    can be accepted.
