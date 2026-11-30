@@ -236,6 +236,30 @@ function readCoverage() {
   const file = path.join(SERVER_DIR, "coverage", "coverage-summary.json");
   if (!existsSync(file)) return null;
   const summary = JSON.parse(readFileSync(file, "utf8"));
+
+  // Guard: on Windows the same source file can be recorded under two drive-letter
+  // spellings (`c:\...` from the module graph, `C:\...` from the include glob).
+  // v8 then counts every file twice — once real, once at 0 % — which halves the
+  // totals. It happens when the command is started from a shell that lower-cases
+  // the drive letter, such as Git Bash. Publishing that number would put a wrong
+  // figure into measurements.md and the final report, so refuse it instead.
+  const files = Object.keys(summary).filter((f) => f !== "total");
+  const seen = new Map<string, string>();
+  for (const f of files) {
+    const key = f.toLowerCase();
+    const first = seen.get(key);
+    if (first) {
+      console.error(
+        `\n4. Coverage: REFUSED — '${path.basename(f)}' appears twice in coverage-summary.json ` +
+          `under two spellings:\n     ${first}\n     ${f}\n` +
+          `   Every file is counted twice, so the totals are about half the real value.\n` +
+          `   Re-run \`npm run coverage\` from PowerShell or cmd (not Git Bash), then re-run this script.`,
+      );
+      return null;
+    }
+    seen.set(key, f);
+  }
+
   const pick = (o: Record<string, { pct: number }>) => ({ lines: o.lines.pct, statements: o.statements.pct, functions: o.functions.pct, branches: o.branches.pct });
   const engine: Record<string, ReturnType<typeof pick>> = {};
   for (const [f, v] of Object.entries(summary)) if (f.includes(`${path.sep}engine${path.sep}`) || f.includes("/engine/")) engine[path.basename(f)] = pick(v as never);

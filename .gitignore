@@ -13,3 +13,12 @@ server/data/
 .DS_Store
 Thumbs.db
 .idea/
+
+# Archives (an archive can smuggle ignored files past these rules)
+*.zip
+*.tar
+*.tar.gz
+*.7z
+
+# Local seeded test-account passwords (never commit)
+data/seed-credentials.txt

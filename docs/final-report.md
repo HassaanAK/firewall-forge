@@ -72,8 +72,8 @@ Produced by `npm run coverage` and `npm run measure`; full tables in
 | False positives | 0 on the labelled set (18 policies, 36 labels); 0 vs oracle on 1 000 random policies | `fixtures/labelled`, brute-force first-match oracle |
 | False negatives | 0 on the labelled set; 0 vs oracle (1 699 true order findings) | same |
 | Precision / recall | 1.0 / 1.0 for all 8 finding codes | labelled set |
-| Decision latency — analysis | p95 under 25 ms for 500 rules (budget 5 s) | 15 runs per size, realistic and hostile policies |
-| Decision latency — one packet | p95 under 2 ms for 500 rules (budget 5 ms) | 5 000 random packets per size |
+| Decision latency — analysis | 500 rules: p95 33 ms, about 150× inside the 5 s budget | 15 runs per size, realistic and hostile policies |
+| Decision latency — one packet | 500 rules: p95 2.6 ms, inside the 5 ms budget | 5 000 random packets per size |
 
 **How far to trust these numbers.** The labelled set and random policies were written by the team, so
 0 FP / 0 FN shows the engine agrees with our definitions and with an independent brute-force oracle, not
