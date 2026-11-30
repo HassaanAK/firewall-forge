@@ -47,12 +47,12 @@ export function SimulationView({
       <ol className="trace" aria-label="Rules checked, in order">
         {output.trace.map((t) => (
           <li key={t.ruleId} className={t.matched ? "hit" : ""}>
-            <code>{t.ruleId}</code> — {t.reason}
+            <code>{t.ruleId}</code>: {t.reason}
           </li>
         ))}
         {output.matchedRuleId === null && (
           <li className="hit">
-            <span className="muted">default action</span> — {output.decision}
+            <span className="muted">default action</span>: {output.decision}
           </li>
         )}
       </ol>

@@ -173,8 +173,8 @@ export function compareAnalyses(
     settings: [
       row("Policy version", `v${a.version}`, `v${b.version}`),
       row("Engine version", a.output.engineVersion, b.output.engineVersion),
-      row("Broad network threshold", ta ? `/${ta.broadPrefix}` : "—", tb ? `/${tb.broadPrefix}` : "—"),
-      row("Wide port range threshold", ta ? `${ta.widePortCount} ports` : "—", tb ? `${tb.widePortCount} ports` : "—"),
+      row("Broad network threshold", ta ? `/${ta.broadPrefix}` : "-", tb ? `/${tb.broadPrefix}` : "-"),
+      row("Wide port range threshold", ta ? `${ta.widePortCount} ports` : "-", tb ? `${tb.widePortCount} ports` : "-"),
       ...SEVERITIES.map((s) => row(`${s[0].toUpperCase()}${s.slice(1)} findings`, String(a.output.summary[s] ?? 0), String(b.output.summary[s] ?? 0))),
     ],
   };

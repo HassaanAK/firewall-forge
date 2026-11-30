@@ -41,7 +41,7 @@ export function App() {
   return (
     <div className="shell">
       <header className="topbar">
-        <strong>🔥 Firewall Forge</strong>
+        <strong>Firewall Forge</strong>
         <nav>
           <button className={view === "policies" ? "tab active" : "tab"} onClick={() => setView("policies")}>
             Policies

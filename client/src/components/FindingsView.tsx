@@ -120,7 +120,7 @@ export function FindingsView({ output, meta, onShowRule }: { output: AnalysisOut
     <div className="findings-view">
       <StatusBar output={output} meta={meta} />
       {output.findings.length === 0 ? (
-        <p>✅ No findings: no unreachable, redundant or conflicting rules, and no least-privilege hints at these thresholds.</p>
+        <p>No findings: no unreachable, redundant or conflicting rules, and no least-privilege hints at these thresholds.</p>
       ) : (
         <>
           <div className="row wrap filters" role="group" aria-label="Filter findings">

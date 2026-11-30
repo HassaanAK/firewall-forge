@@ -262,7 +262,7 @@ export function PolicyWorkspace({ user }: { user: User }) {
           const r = await api("POST", `/policies/${selected}/versions`, body);
           await refreshList();
           await load(selected);
-          setNotice(r.unchanged ? `No changes — still version ${r.version}.` : `Saved as version ${r.version}.`);
+          setNotice(r.unchanged ? `No changes, still version ${r.version}.` : `Saved as version ${r.version}.`);
         }
       } catch (e) {
         // Put the server's field errors on the rows that were sent.
@@ -555,11 +555,11 @@ export function PolicyWorkspace({ user }: { user: User }) {
                       {report.policy.disabledCount} disabled) · engine {report.engineVersion} · generated {report.generatedAt}
                     </p>
                     <p className="muted">
-                      {(["critical", "high", "medium", "low", "info"] as const).map((s) => `${report.summary[s]} ${s}`).join(" · ")} — {report.totalFindings}{" "}
+                      {(["critical", "high", "medium", "low", "info"] as const).map((s) => `${report.summary[s]} ${s}`).join(" · ")}, {report.totalFindings}{" "}
                       finding{report.totalFindings === 1 ? "" : "s"}
                     </p>
                     {report.findings.length === 0 ? (
-                      <p>✅ No shadowing, conflicts or least-privilege hints.</p>
+                      <p>No shadowing, conflicts or least-privilege hints.</p>
                     ) : (
                       <table>
                         <thead>

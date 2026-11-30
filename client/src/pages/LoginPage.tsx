@@ -24,7 +24,7 @@ export function LoginPage({ onLogin }: { onLogin: (u: User, csrf: string) => voi
   return (
     <main className="center">
       <form className="card login" onSubmit={submit}>
-        <h1>🔥 Firewall Forge</h1>
+        <h1>Firewall Forge</h1>
         <label>
           Username
           <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />

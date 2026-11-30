@@ -1,4 +1,4 @@
-# 🔥 Firewall Forge — Policy Builder & Packet Simulator
+# Firewall Forge: Policy Builder and Packet Simulator
 
 Vendor-neutral firewall rule designer that detects policy mistakes and simulates packet decisions.
 Class 1 · Group 14 · Infrastructure and Software-Defined Security.
@@ -49,14 +49,14 @@ Measurements for the report: `npm run coverage` then `npm run measure` → write
 
 ```
 firewall-forge/
-├── client/                 # (1) React UI — validated input, explainable output
+├── client/                 # (1) React UI: validated input, explainable output
 ├── server/
 │   ├── src/api/            # (2) routes, auth, authorization, CSRF, safe errors
-│   ├── src/engine/         # (3) security engine — pure, independently testable functions
+│   ├── src/engine/         # (3) security engine: pure, independently testable functions
 │   ├── src/report/         # sanitized HTML report renderer (pure function; JSON report is engine/report.ts)
 │   ├── src/repo/           # (4) SQLite repository + append-only audit log
 │   ├── scripts/measure.ts  # coverage, false positives/negatives and latency → docs/evidence/
-│   └── tests/              # engine (T1–T5), API (T-final), adversarial (ADV-*), worked example (W*) and report tests
+│   └── tests/              # engine (T1-T5), API (T-final), adversarial (ADV-*), worked example (W*) and report tests
 ├── fixtures/               # (5) safe sample inputs, incl. seeded-mistake policy
 ├── docs/                   # architecture, threat model, test plan, API, guides
 └── .github/                # CI workflow, PR and issue templates
@@ -103,9 +103,9 @@ All checks are enforced on the server (`server/src/api/middleware.ts`); the UI o
 
 ## Roadmap
 
-- [x] Table-based rule editor (replace JSON textarea), JSON tab and .json import — Member C
-- [x] Union-based shadow detection (rule covered by several earlier rules together) — Member B
-- [x] Measurement script: coverage, false positives/negatives, decision latency — Members B/D (`npm run measure`)
-- [ ] User management UI for admins — Member A
-- [x] Sanitized HTML report export (print to PDF from the browser) — Member C
-- [x] User guide, admin guide, limitations & ethics statement — everyone
+- [x] Table-based rule editor (replace JSON textarea), JSON tab and .json import (Member C)
+- [x] Union-based shadow detection (rule covered by several earlier rules together) (Member B)
+- [x] Measurement script: coverage, false positives/negatives, decision latency (Members B/D) (`npm run measure`)
+- [ ] User management UI for admins (Member A)
+- [x] Sanitized HTML report export (print to PDF from the browser) (Member C)
+- [x] User guide, admin guide, limitations & ethics statement (everyone)

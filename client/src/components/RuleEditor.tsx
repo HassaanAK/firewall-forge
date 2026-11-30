@@ -94,7 +94,7 @@ export function RuleEditor({ draft, onChange, readOnly, errors, highlight }: Pro
   const text = (r: RuleDraft, field: RuleField & ("id" | "name" | "src" | "dst" | "comment"), label: string, opts: { placeholder?: string; maxLength: number }) => {
     const key = `${r.key}.${field}`;
     return readOnly ? (
-      <span>{(r[field] as string) || "—"}</span>
+      <span>{(r[field] as string) || "-"}</span>
     ) : (
       <>
         <input

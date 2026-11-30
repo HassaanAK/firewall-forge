@@ -12,7 +12,7 @@ export function ErrorBox({ error, policy }: { error: unknown; policy?: { rules?:
         <ul>
           {e.details.map((d, i) => (
             <li key={i}>
-              <code>{describeErrorPath(d.path, policy)}</code> — {d.message}
+              <code>{describeErrorPath(d.path, policy)}</code>: {d.message}
             </li>
           ))}
         </ul>

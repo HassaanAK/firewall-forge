@@ -89,7 +89,7 @@ export function AdminPage() {
             {events.map((e) => (
               <tr key={e.id}>
                 <td>{e.at}</td>
-                <td>{e.actor_name ?? "—"}</td>
+                <td>{e.actor_name ?? "-"}</td>
                 <td>
                   <code>{e.action}</code>
                 </td>

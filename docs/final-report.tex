@@ -42,7 +42,7 @@
 \pagestyle{fancy}\fancyhf{}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{rule}\leaders\hrule height \headrulewidth\hfill}}
-\fancyhead[L]{\small\color{muted}Firewall Forge --- Final Report}
+\fancyhead[L]{\small\color{muted}Firewall Forge: Final Report}
 \fancyhead[R]{\small\color{muted}Class 1, Group 14}
 \fancyfoot[C]{\small\color{muted}\thepage}
 
@@ -75,7 +75,7 @@
 {\fontsize{17}{21}\selectfont Policy Builder and Packet Simulator\par}
 
 \vspace{0.5cm}
-{\large\color{muted} Final Report --- Proposal 14, Class 1, Group 14}
+{\large\color{muted} Final Report, Proposal 14, Class 1, Group 14}
 
 \vspace{1.4cm}
 {\color{rule}\rule{\linewidth}{0.8pt}}
@@ -104,8 +104,8 @@ a time. It is vendor-neutral, runs on a laptop, and never touches a real network
 \begin{keybox}
 \textbf{Where it ended up.}\quad Six functional requirements, all demonstrable from one
 sitting. 193 automated tests, all green. Server coverage 93.67\,\% of lines. On every
-policy we could throw at the detector --- 18 hand-labelled ones and a thousand random ones
---- it agreed exactly with an independently computed ground truth: no false alarms, nothing
+policy we could throw at the detector (18 hand-labelled ones and a thousand random ones),
+it agreed exactly with an independently computed ground truth: no false alarms, nothing
 missed. A 500-rule policy analyses in 33\,ms against a budget of five seconds. We found four
 defects along the way. The worst of them had nothing to do with firewalls.
 \end{keybox}
@@ -129,7 +129,7 @@ author was thinking about loses, silently, to a broader rule written months earl
 somebody else. A rule grants a whole \code{/16} where one host would have done.
 
 None of these is a syntax error. A firewall will load a policy containing all three without
-complaint and behave exactly as instructed --- just not as intended. That gap, between
+complaint and behave exactly as instructed, just not as intended. That gap, between
 written and meant, is the thing we wanted to close.
 
 Reading a policy top to bottom does not close it. Reading in order is precisely the
@@ -139,7 +139,7 @@ the rule two hundred lines up that killed it.
 \subsection{What the tool does about it}
 
 Firewall Forge takes a policy as an ordered rule list, works offline, and returns findings
-that name names. Not "this policy is risky" --- which rule, which earlier rules caused it,
+that name names. Not "this policy is risky", but which rule, which earlier rules caused it,
 and why. It never emits a packet. The simulator is arithmetic over the rule list, nothing
 more.
 
@@ -169,7 +169,7 @@ our model; the last four are heuristics and we are careful to label them as such
 Three roles, all enforced server-side. A viewer reads. An operator edits, analyses,
 simulates and exports. An administrator additionally reads the audit log and moves the two
 hint thresholds. The browser hides buttons it knows are pointless, but that is a courtesy,
-not a control --- a viewer who hand-crafts the request gets a generic denial and a row in
+not a control; a viewer who hand-crafts the request gets a generic denial and a row in
 the audit log.
 
 Out of scope, deliberately: hosting, paid services, mobile, and anything that reaches a real
@@ -187,7 +187,7 @@ own sake. It was not: it meant the interface was built against a contract that h
 stopped moving, and it meant two people could work on opposite ends of the same feature
 without a daily negotiation about field names.
 
-The engine is plain functions. No Express, no sessions, no SQL --- a policy goes in, findings
+The engine is plain functions. No Express, no sessions, no SQL. A policy goes in, findings
 come out. That decision paid for itself repeatedly. A test can build a policy in memory,
 call \code{analyzePolicy}, and assert on the result without a server, a socket or a
 database, which is why the engine suite finishes in well under a second and why nobody on
@@ -196,7 +196,7 @@ every test would have needed a running server, the suite would have taken minute
 than seconds, and it would have been run correspondingly less often.
 
 Layers, not features. A feature-shaped codebase invites a shortcut where the browser decides
-something small --- just this once, just for the badge colour --- and that is how security
+something small (just this once, just for the badge colour), and that is how security
 logic ends up in presentation code. Ours cannot: the client has no access to the engine at
 all.
 
@@ -207,17 +207,17 @@ all.
 \toprule
 \textbf{Member} & \textbf{Roll no.} & \textbf{Owned} \\
 \midrule
-Khadija Fatima \newline{\footnotesize(A --- backend)} & 23L-0976 &
+Khadija Fatima \newline{\footnotesize(A, backend)} & 23L-0976 &
 Express API, authentication, sessions and CSRF, the repository layer and the append-only
 audit trail, the report endpoint, history evidence, the administrator guide \\
-Kainat Asghar \newline{\footnotesize(B --- engine)} & 23L-0687 &
+Kainat Asghar \newline{\footnotesize(B, engine)} & 23L-0687 &
 The detection engine: union-based shadow and conflict detection, the labelled policy set,
 the false-positive and false-negative analysis, the limitations and ethics statement, and
 the late audit of this report \\
-Hassaan Ahmed \newline{\footnotesize(C --- frontend)} & 23L-0769 &
+Hassaan Ahmed \newline{\footnotesize(C, frontend)} & 23L-0769 &
 The table-based rule editor, the dashboard with filters and history comparison, the
 sanitized HTML report, the accessibility and phone-width pass, the user guide \\
-Mania Ali \newline{\footnotesize(D --- QA)} & 23L-0876 &
+Mania Ali \newline{\footnotesize(D, QA)} & 23L-0876 &
 The measurement script, latency and coverage measurement, the automated worked-example
 test, adversarial testing, the results log, the threat-model review, packaging \\
 \bottomrule
@@ -248,8 +248,8 @@ negatives against the labelled set and against the oracle, plus the latency tabl
 Random inputs are seeded, so the same machine gives the same findings twice.
 
 One decision here turned out to matter more than we expected. The proposal's worked example
---- sign in, analyse, find the conflict, reorder, prove the fix, export, change a threshold,
-get denied as a viewer --- is not only a script in the user guide. It is also an automated
+(sign in, analyse, find the conflict, reorder, prove the fix, export, change a threshold,
+get denied as a viewer) is not only a script in the user guide. It is also an automated
 test, \code{worked-example.test.ts}, cases W1 through W11, driving the real API. A demo
 script written in prose rots the moment somebody renames a button. This one cannot: if the
 walkthrough stops being true, the build goes red.
@@ -273,15 +273,15 @@ we had been quoting.
                 text width=13.2cm, inner sep=7pt, align=left},
   arrow/.style={-{Stealth[length=2.6mm]}, draw=ink, line width=0.7pt}]
 
-\node[layer] (l1) {\ltag{1 --- BROWSER INTERFACE} \hfill \code{client/}\\
+\node[layer] (l1) {\ltag{1. BROWSER INTERFACE} \hfill \code{client/}\\
   \footnotesize Validated input, explainable output, history, filters. Decides nothing.};
-\node[layer, below=of l1] (l2) {\ltag{2 --- API / SERVICE} \hfill \code{server/src/api/}\\
+\node[layer, below=of l1] (l2) {\ltag{2. API / SERVICE} \hfill \code{server/src/api/}\\
   \footnotesize Sessions, role checks, CSRF, rate limits, size and type caps, stable error codes.};
-\node[layer, below=of l2] (l3) {\ltag{3 --- SECURITY ENGINE} \hfill \code{server/src/engine/}\\
+\node[layer, below=of l2] (l3) {\ltag{3. SECURITY ENGINE} \hfill \code{server/src/engine/}\\
   \footnotesize Validation, shadow and conflict detection, hints, simulation, diff, export. Pure.};
-\node[layer, below=of l3] (l4) {\ltag{4 --- REPOSITORY} \hfill \code{server/src/repo/}\\
+\node[layer, below=of l3] (l4) {\ltag{4. REPOSITORY} \hfill \code{server/src/repo/}\\
   \footnotesize SQLite, prepared statements, versioned policies, stored results, append-only audit.};
-\node[layer, below=of l4] (l5) {\ltag{5 --- TEST FIXTURES} \hfill \code{fixtures/}\\
+\node[layer, below=of l4] (l5) {\ltag{5. TEST FIXTURES} \hfill \code{fixtures/}\\
   \footnotesize Synthetic policies: one with seeded mistakes, eighteen with hand-written labels.};
 
 \draw[arrow] ($(l1.south)+(-4cm,0)$) -- ($(l2.north)+(-4cm,0)$);
@@ -330,9 +330,9 @@ repository crosses it, always through prepared statements.
 \draw[flow] (repo.east) -- ++(0.45,0) |- (aud.east);
 
 \begin{scope}[on background layer]
-\node[zone, fit=(ui), label={[font=\scriptsize\bfseries]above:UNTRUSTED --- browser}] (zu) {};
-\node[zone, fit=(api)(eng), label={[font=\scriptsize\bfseries]above:TRUSTED --- local Node.js process}] (zs) {};
-\node[zone, fit=(repo)(db)(aud), label={[font=\scriptsize\bfseries]above:TRUSTED --- local disk}] (zd) {};
+\node[zone, fit=(ui), label={[font=\scriptsize\bfseries]above:UNTRUSTED: browser}] (zu) {};
+\node[zone, fit=(api)(eng), label={[font=\scriptsize\bfseries]above:TRUSTED: local Node.js process}] (zs) {};
+\node[zone, fit=(repo)(db)(aud), label={[font=\scriptsize\bfseries]above:TRUSTED: local disk}] (zd) {};
 \end{scope}
 
 \node[tb] at ($(zu.east)!0.5!(zs.west)$) {TB1};
@@ -375,7 +375,7 @@ stored only as SHA-256, so a stolen database file yields nothing directly usable
 \section{The six requirements, as one workflow}
 
 Edit, analyse, simulate, compare, export. The order below is the order an operator moves
-through them. Before the detail, the summary --- each approved FR, where it lives, and what
+through them. Before the detail, the summary: each approved FR, where it lives, and what
 backs it up.
 
 \begin{center}
@@ -403,7 +403,7 @@ FR-6.R1--R10; ADV-6--7; W8; S8 & \yes \\
 Each row is a live feature in the running system, not a mock-up, and each has both a
 demonstration step and automated test evidence behind it.
 
-\subsection{FR-1 --- Rule editor}
+\subsection{FR-1: Rule editor}
 
 Rules live in a table: action, protocol, source, destination, port range, enabled. There are
 up and down buttons, and they are not a convenience. Position is semantics in a firewall
@@ -411,7 +411,7 @@ policy, so moving a rule had to be a first-class edit rather than something you 
 retyping JSON. A JSON tab and a file import exist for policies that came from elsewhere.
 
 Server-side validation runs whatever the browser believed. Addresses take \code{any}, one
-IPv4 address, or CIDR with host bits zero. Port ranges are TCP and UDP only --- an ICMP rule
+IPv4 address, or CIDR with host bits zero. Port ranges are TCP and UDP only; an ICMP rule
 with ports is a mistake, not a shorthand, and is refused. Policies cap at 500 rules and
 256\,KB.
 
@@ -422,7 +422,7 @@ where it broke, without accumulating a log full of whatever they typed.
 \shot{S3-editor-v2.png}{\linewidth}{FR-1: rule \code{r4} dragged above \code{r2}, with the
 change comment that will be attached to the new version.}
 
-\subsection{FR-2 and FR-3 --- Finding the mistakes}
+\subsection{FR-2 and FR-3: Finding the mistakes}
 
 This is the part of the project with actual algorithmic content, so it gets more space than
 the rest.
@@ -432,11 +432,11 @@ rule covers it. That catches the easy case and misses the interesting one. Two \
 rules sitting above a \code{/24} rule cover it completely between them, while neither covers
 it alone. Same story for a TCP rule and a UDP rule above a rule written for "any" protocol,
 or three rules splitting a port range three ways. Pairwise comparison reports nothing at all
-in each of these cases, and they are not exotic --- they are what policies look like after a
+in each of these cases, and they are not exotic; they are what policies look like after a
 few years of incremental edits.
 
-So the engine does it properly. It treats a rule as a box in four dimensions --- protocol,
-source range, destination range, port range --- and subtracts from it, one at a time, the
+So the engine does it properly. It treats a rule as a box in four dimensions (protocol,
+source range, destination range, port range) and subtracts from it, one at a time, the
 boxes of every rule above it. What survives the subtraction is the traffic that actually
 reaches this rule. Nothing left means the rule is unreachable: \code{SHADOWED}. Something
 left, but every earlier rule touching it gives the same verdict anyway: \code{REDUNDANT}. An
@@ -449,7 +449,7 @@ Box subtraction has a cost, and the cost is the catch. Subtracting one box from 
 split it into several, and those pieces can split again, so a policy engineered to maximise
 fragmentation can make the work grow alarmingly. We bounded it. There is a work budget per
 check and another per policy, and when a check exhausts its budget the engine stops and says
-so --- \code{UNION\_CHECK\_LIMIT}, an informational finding --- rather than running for
+so (\code{UNION\_CHECK\_LIMIT}, an informational finding) rather than running for
 minutes or quietly returning a wrong answer. A conflict check that runs out falls back to
 plain overlap, which can over-report. We chose that direction on purpose: under this budget
 the engine may cry wolf, but it will not stay silent. A hostile 500-rule policy finishes in
@@ -467,10 +467,10 @@ nothing critical.}
 \shot{S7-flawed-high-filter.png}{\linewidth}{The deliberately flawed policy, filtered to
 high severity. Each row names the rule, the evidence and a recommended action.}
 
-\subsection{FR-4 --- Packet simulator}
+\subsection{FR-4: Packet simulator}
 
 Four fields make a packet: protocol, source, destination, destination port. The simulator
-walks the list, stops at the first match, and returns three things --- the decision, the rule
+walks the list, stops at the first match, and returns three things: the decision, the rule
 that made it, and a trace of every rule it tried with the reason each one did or did not
 match. The trace is the point. A bare ALLOW invites you to trust it; a trace showing that
 rules one through three missed on protocol and rule four matched on all four fields invites
@@ -484,24 +484,24 @@ instead of ending in silence.
 \shot{S4-simulate-v2-deny.png}{\linewidth}{After it: DENY, decided by \code{r4}. One
 packet, one moved rule, opposite outcome.}
 
-\subsection{FR-5 --- Version comparison}
+\subsection{FR-5: Version comparison}
 
 Saving produces a new immutable version with its own SHA-256 and a change comment. Comparison
 matches rules by identifier, so reordering shows up as a move. Had we diffed by position, the
-single most common policy edit --- moving a rule --- would have rendered as a deletion plus an
+single most common policy edit, moving a rule, would have rendered as a deletion plus an
 unrelated insertion, and the one thing an operator most wants to verify would have been the
 one thing the diff obscured.
 
 \shot{S5-diff.png}{0.86\linewidth}{v1 against v2: one rule moved, nothing modified.}
 
-\subsection{FR-6 --- Export and report}
+\subsection{FR-6: Export and report}
 
 JSON is the reference format. The iptables-style text is for reading, not for deploying, and
 both carry a SHA-256 that is written into the audit log at the moment of export, which is
 what lets somebody holding a file six weeks later establish which version it came from.
 
 The HTML report is a separate artifact for sharing outward. It carries no usernames, no IP
-addresses, no session data --- the report types simply have no fields for them, so there is
+addresses, no session data; the report types simply have no fields for them, so there is
 nothing to forget to strip. Policy and rule names are escaped on the way out, because a rule
 named with a stray angle bracket should produce an ugly report, not an interesting one.
 
@@ -527,7 +527,7 @@ What follows is the demo script. Every step is also an assertion in
 \code{BROAD\_NETWORK} on \code{r2}, and a \code{CONFLICT} on \code{r4}, whose guest-WiFi
 block overlaps the web rule above it.
 \item \textbf{W2.} Fire \code{tcp 192.168.50.7 $\to$ 10.20.0.5:443} at it. ALLOW, by
-\code{r2}. There is the conflict made concrete --- the guest block never applies to HTTPS,
+\code{r2}. There is the conflict made concrete: the guest block never applies to HTTPS,
 because \code{r2} gets there first.
 \item \textbf{W3.} Move \code{r4} above \code{r2}; save as v2, comment "guest block first".
 \item \textbf{W4.} Same packet. DENY, by \code{r4}.
@@ -536,7 +536,7 @@ modified.
 \item \textbf{W6.} Compare the two simulations in history: ALLOW to DENY, \code{r2} to
 \code{r4}.
 \item \textbf{W7.} Open the seeded flawed policy and analyse it. Action needed: one critical,
-three high, four medium, one low --- and each one names a rule, which is the difference
+three high, four medium, one low, and each one names a rule, which is the difference
 between a useful finding and the word "unsafe".
 \item \textbf{W8.} Download the sanitized HTML report.
 \item \textbf{W9.} As admin, move the broad-network threshold and confirm. The audit log
@@ -561,7 +561,7 @@ in the audit log.}
 Passwords go through scrypt. Session tokens are 256 random bits, stored only as a SHA-256
 hash, delivered in an httpOnly \code{SameSite=Strict} cookie, Secure in production, expiring
 server-side, reissued on every login. State-changing routes want a per-session CSRF token.
-Roles are re-checked on the server for every route --- not once at login, every route.
+Roles are re-checked on the server for every route, not once at login.
 Sensitive actions are rate-limited per user. Errors carry a stable code, and unexpected ones
 carry a reference identifier instead of a stack trace. The audit log records logins,
 configuration changes, submissions, decisions, exports, failures and administrative activity,
@@ -611,7 +611,7 @@ one also asserts that the response contains no stack trace and no file path.
 \midrule
 ADV-1--3 & SQL injection: URL path, login form, audit filter & Refused, or treated as text \\
 ADV-4 & Prototype pollution via \code{\_\_proto\_\_} & 400; prototype intact \\
-ADV-5 & Control characters in names and comments & 400 --- and it found D-1 \\
+ADV-5 & Control characters in names and comments & 400, and it found D-1 \\
 ADV-6--7 & iptables export injection; filename traversal & Refused; filename sanitized \\
 ADV-8--9 & Forged, tampered, logged-out cookies; another session's CSRF token & 401 / 403, audited \\
 ADV-10 & Escalation via extra fields and admin routes & Ignored / 403 \\
@@ -674,7 +674,7 @@ the same policy submitted twice, a forced failure, and a database reopened from 
 traces, no duplicate records, rejected input audited without its values, data surviving
 restart.
 \newline\textit{Actual:} as expected across all fifteen adversarial cases. One defect
-surfaced here --- D-1, control characters in version comments --- and was fixed.
+surfaced here (D-1, control characters in version comments) and was fixed.
 \newline{\footnotesize\itshape Evidence: \code{api.test.ts}; \code{adversarial.test.ts}; screenshot S9} & \yes \\
 W1--W11 & \textit{Input:} the proposal's worked example, start to finish, through the real
 API with all three roles.
@@ -708,7 +708,7 @@ Packet latency & p95 \textbf{2.6\,ms} at 500 rules, against a 5\,ms budget & 5\,
 A perfect score deserves suspicion rather than celebration, so here is what produced it.
 
 Checking a detector against labels written by the person who wrote the detector proves
-almost nothing --- the same misunderstanding lands in both, and they agree beautifully. We
+almost nothing: the same misunderstanding lands in both, and they agree beautifully. We
 built a second, independent path to the answer. The oracle ignores the detection algorithm
 entirely: it takes the rule boundaries, works out every distinct region of packet space they
 carve out, sends one packet from each region through the plain first-match simulator, and
@@ -719,7 +719,7 @@ findings are compared against that.
 Agreement across a thousand randomly generated policies, covering 1\,699 genuine order
 findings, is therefore evidence about the algorithm rather than evidence about our opinion
 of it. It is not unlimited evidence. The oracle shares the engine's address parser, so a
-parsing bug would fool both --- which is why parsing is tested separately, in T4, against
+parsing bug would fool both, which is why parsing is tested separately, in T4, against
 hand-written expectations. And the random policies use small address spaces deliberately, to
 make overlaps common; they say little about pathological inputs at internet scale.
 
@@ -756,7 +756,7 @@ D-3 is worth sitting with, because it is the one failure in this project that no
 testing was ever going to catch.
 
 The database was git-ignored from the first commit. The ignore rule was correct. It reached
-the repository regardless, inside a zip archive that nobody had thought to ignore --- and an
+the repository regardless, inside a zip archive that nobody had thought to ignore, and an
 ignore rule is never consulted for a file that is not being added, only for the archive that
 contains it. Every automated check we had passed. The tests were green, the linter was happy,
 continuous integration was content, and 1.8\,MB of password hashes sat in version control for
@@ -769,7 +769,7 @@ There is a lesson in that which generalises past this project. We had tested the
 thoroughly and the repository not at all. Our entire quality apparatus was pointed at the
 code's behaviour, and the defect was in what we had shipped alongside it. Fixing it took
 three commands; noticing it took somebody looking at the diff with the question "should that
-be there?" in mind. The remedy now in place --- ignoring archive extensions outright --- closes
+be there?" in mind. The remedy now in place, ignoring archive extensions outright, closes
 this particular route, and we are under no illusion that it closes the category.
 
 \subsection{Accessibility}
@@ -785,7 +785,7 @@ stay visible, inputs keep their labels.
 \subsection{The model is small}
 
 One ordered rule list, first match wins. That is the entire model. IPv4 only. Stateless. A
-packet is a protocol, a source, a destination and a destination port --- there is no NAT, no
+packet is a protocol, a source, a destination and a destination port: there is no NAT, no
 zones, no interfaces, no direction, no source ports, no ICMP types, no time-based rules, no
 application-layer matching, no chains, no object groups.
 
@@ -812,7 +812,7 @@ organisation's network, rules or traffic went into this project at any point.
 The dual-use question is real and we will not wave it away: a tool that finds the gaps in a
 firewall policy would help somebody probing a policy they have no business seeing. What
 limits that here is structural rather than aspirational. The tool reads only what a signed-in
-user hands it. It cannot reach a network --- there is no code in it that opens a socket to
+user hands it. It cannot reach a network: there is no code in it that opens a socket to
 anywhere. Every analysis, simulation and export lands in an append-only log against the user
 who ran it.
 
@@ -822,7 +822,7 @@ whatever review that firewall's owner normally requires.
 
 The audit log keeps usernames and IP addresses, because accountability needs them, and never
 keeps passwords, tokens or the contents of rejected input. It is append-only by design, which
-means entries cannot be deleted on request --- acceptable for a local project with three test
+means entries cannot be deleted on request, acceptable for a local project with three test
 accounts, and a problem a real deployment would have to solve with a retention policy.
 
 % ====================================================== 9 SETUP AND REPO ==
@@ -861,8 +861,8 @@ do when the only admin password is lost.
 
 One repository, organised by layer, with a README carrying the quick start, the FR-to-code
 map and the role table. Work reached \code{main} through twelve pull requests. Generated
-output --- \code{node\_modules}, \code{dist}, \code{coverage}, the SQLite file, \code{.env}
---- is git-ignored, and so are archive extensions, for the reason set out in D-3.
+output (\code{node\_modules}, \code{dist}, \code{coverage}, the SQLite file, \code{.env})
+is git-ignored, and so are archive extensions, for the reason set out in D-3.
 
 On secrets specifically: the repository contains no API keys and no plaintext passwords, and
 the database holds only scrypt and SHA-256 hashes. It did briefly contain a database file,
@@ -881,7 +881,7 @@ printed here.
 
 The part we will remember is not in that list.
 
-Our hardest technical work went into union-based detection --- the box subtraction, the work
+Our hardest technical work went into union-based detection: the box subtraction, the work
 budget, the oracle built to check it. That work holds up; it is the strongest thing in the
 project. The one critical defect we found was nowhere near it. A database file reached a
 public repository inside a zip archive, slipping past an ignore rule that was correctly
@@ -918,7 +918,7 @@ Each FR also carries automated test evidence \\
 2 & Security design and
 implementation & Section~6: controls, sixteen STRIDE threats with status, fifteen
 adversarial cases. Untrusted input enters at TB1 only (Section~3.2). No critical defect
-remains open --- D-3 is closed, Section~7.3 \\
+remains open; D-3 is closed, Section~7.3 \\
 3 & Evaluation and testing & Section~7.1 records input, expectation, outcome and evidence
 per case, covering normal use, invalid input, unauthorized actions and edge cases.
 Section~7.2 gives detection errors, coverage and latency, each traced to the file that
@@ -930,7 +930,7 @@ setup and user instructions (9.1). Supporting documents: user guide, administrat
 threat model, test plan \\
 5 & Integration and live
 demonstration & Section~5 is the demonstration script end to end, including the security
-case at W11 --- a blocked unauthorized action, logged. The same eleven steps run as
+case at W11: a blocked unauthorized action, logged. The same eleven steps run as
 automated test \code{worked-example.test.ts} \\
 6 & Repository quality and
 shared workflow & Section~9.2: layout, README, twelve pull requests, ignored generated
