@@ -1,10 +1,10 @@
 # Firewall Forge — Final report
 
 Class 1 · Group 14 · Infrastructure and Software-Defined Security
-Assembled by Member D, with sections from all members. Draft of 2026-11-19.
+Assembled by Member D, with sections from all members. 2026-11-30.
 
-> Every claim below links to a test, a measurement, a screenshot or a document. Items marked
-> **[TODO owner]** are still to be written or checked by that member before hand-in.
+> Every claim below links to a test, a measurement, a screenshot or a document. All written sections are
+> complete; the only item left before hand-in is the live demo (§10 — presenter names and two timed runs).
 
 ## 1. Summary
 
@@ -33,9 +33,29 @@ packet would be decided, with a full trace. It never touches a real network devi
 
 ## 3. Architecture
 
-**[TODO A]** Summarise [architecture.md](architecture.md): the four layers (React UI → Express API with
-auth/CSRF/roles → pure security engine → SQLite with append-only audit), the data-flow diagram and trust
-boundaries, and the data model.
+Firewall Forge is a single local Node process with a layered design, so security logic never lives in the UI
+([architecture.md](architecture.md)). Requests flow down the layers and only validated, normalized data moves on:
+
+| # | Layer | Location | Responsibility |
+|---|---|---|---|
+| 1 | Browser interface | `client/` | React UI: input forms, explainable results, history, filters. No security decisions. |
+| 2 | API / service | `server/src/api/` | Express: sessions, role checks, CSRF, rate limiting, size/type limits, stable error codes. |
+| 3 | Security engine | `server/src/engine/` | Pure functions: validate → analyze → simulate → diff → export. |
+| 3a | Report renderer | `server/src/report/` | Pure function: sanitized, self-contained HTML report (escaped text, CSP, no personal data). |
+| 4 | Repository | `server/src/repo/` | SQLite via parameterized queries: versioned policies, stored results, append-only audit. |
+| 5 | Test fixtures | `fixtures/` | Safe synthetic policies, including one with seeded mistakes. |
+
+**Data flow and trust boundaries** (full diagram in [architecture.md](architecture.md#data-flow-and-trust-boundaries)).
+Two boundaries matter. **TB1 (browser → API):** everything crossing it is untrusted, so the API validates type,
+size, structure and fields — and checks session, CSRF token and role — before any engine call. **TB2 (process →
+disk):** only the repository touches SQLite, always with prepared statements; passwords are scrypt hashes and
+session tokens are stored only as SHA-256 hashes. Each analysis and simulation is written to `results` with the
+engine version and the inputs it used, and every security-relevant action to the append-only `audit_events` table,
+so any decision can be reproduced and traced to who ran it.
+
+**Data model.** The schema is defined once as the `SCHEMA` string in `server/src/repo/db.ts` (single source of
+truth): `users`, `sessions`, `policies` / `policy_versions`, `results`, `settings` and `audit_events`, the last
+protected by triggers that abort any `UPDATE` or `DELETE`.
 
 ## 4. Security design and threat model
 
@@ -95,7 +115,10 @@ test (`worked-example.test.ts`), so the demo script cannot drift from the code.
 
 - [User guide](user-guide.md) — checked against the final UI on 2026-11-28 by walking §4 step by step in
   Microsoft Edge (all 11 steps gave the result the guide states); screenshots S3, S6 and S13 come from that run
-- [Administrator guide and recovery steps](admin-guide.md) — **[TODO A]** final check
+- [Administrator guide and recovery steps](admin-guide.md) — install, configuration, roles, thresholds, audit
+  log, backups and recovery; checked against the source on 2026-11-30 (its code references — `AdminPage.tsx`
+  thresholds/audit, the `RANK` role hierarchy in `middleware.ts`, `config.ts` settings, `audit.ts` redaction and
+  the append-only `audit_events` triggers in `db.ts` — all match the shipped code)
 - [Setup guide](../README.md#quick-start), including the clean-laptop notes
 
 ## 8. Limitations and ethics
@@ -145,14 +168,16 @@ that this course project does not have
 
 ## 10. Demo plan (10–15 minutes)
 
-Follows the worked example, and each person presents a part they did not build.
-**[TODO all]** assign presenters and record two timed runs.
+Follows the worked example, and each person presents a part they did not build (so everyone understands the
+whole system). Suggested rotation below — **edit the names**; the only rule is that no one presents what they
+built (C takes two short segments to spread five parts across four speakers). Two timed run-throughs still need
+to be recorded to confirm the 10–15 minute budget.
 
-| Minutes | Part | Presenter |
-|---|---|---|
-| 0–2 | Problem, architecture | |
-| 2–6 | Worked example W1–W6 (find the conflict, fix it, prove it with simulation and diff) | |
-| 6–8 | Flawed policy, filters, HTML report (W7–W8) | |
-| 8–10 | Admin, audit, viewer denial (W9–W11) | |
-| 10–12 | Evaluation numbers, adversarial testing, limitations | |
-| 12–15 | Questions | |
+| Minutes | Part | Built by | Suggested presenter |
+|---|---|---|---|
+| 0–2 | Problem, architecture | A | C |
+| 2–6 | Worked example W1–W6 (find the conflict, fix it, prove it with simulation and diff) | B | A |
+| 6–8 | Flawed policy, filters, HTML report (W7–W8) | C | D |
+| 8–10 | Admin, audit, viewer denial (W9–W11) | A | B |
+| 10–12 | Evaluation numbers, adversarial testing, limitations | D (eval), B (limits) | C |
+| 12–15 | Questions | — | All |
