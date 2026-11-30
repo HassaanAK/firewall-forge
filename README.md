@@ -11,9 +11,9 @@ Class 1 · Group 14 · Infrastructure and Software-Defined Security.
 Requires **Node.js 20+** and Git. Works on Windows, macOS and Linux from VS Code.
 
 ```bash
-git clone https://github.com/<your-org>/firewall-forge.git
+git clone https://github.com/HassaanAK/firewall-forge.git
 cd firewall-forge
-npm install
+npm ci                      # exact install from package-lock.json
 cp .env.example .env        # Windows PowerShell: copy .env.example .env
 npm run seed                # creates admin / operator / viewer and prints their passwords
 npm run dev                 # API on :4000, UI on http://localhost:5173
